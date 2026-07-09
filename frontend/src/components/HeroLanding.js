@@ -1,62 +1,147 @@
-import { ArrowUpRight, Heart, Instagram, Lock } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { ArrowUpRight, Heart, Instagram } from "lucide-react";
 import { trackEvent } from "../lib/analytics";
 
 // Placeholders — reemplaza estos enlaces con las URLs reales
 const ONLYFANS_URL = "#onlyfans";
 const MONETIZATION_URL = "#tips";
+const TELEGRAM_URL = "#telegram";
+const WHATSAPP_URL = "#whatsapp";
 
 const HERO_MODEL =
   "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/qbznaz3w_WhatsApp%20Image%202026-07-09%20at%2014.30.58.jpeg";
 
-const PREVIEW_PHOTOS = [
-  "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/l8gp34ua_WhatsApp%20Image%202026-07-09%20at%2014.59.44.jpeg",
-  "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/2rxhbb49_WhatsApp%20Image%202026-07-09%20at%2014.59.14.jpeg",
-  "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/v13td58x_WhatsApp%20Image%202026-07-09%20at%2014.31.43.jpeg",
-  "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/qbznaz3w_WhatsApp%20Image%202026-07-09%20at%2014.30.58.jpeg",
+// Free-access carousel images (Unsplash — dark feminine luxury)
+const CAROUSEL_PHOTOS = [
+  {
+    url: "https://images.unsplash.com/photo-1515138692129-197a2c608cfd?w=1200&q=85",
+    caption: "Sombra",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1603562767384-c8fe55858c2f?w=1200&q=85",
+    caption: "Vino",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1556337137-c7de215dfa78?w=1200&q=85",
+    caption: "Encaje",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1637750586228-179a1a7aef84?w=1200&q=85",
+    caption: "Seda",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1506863530036-1efeddceb993?w=1200&q=85",
+    caption: "Editorial",
+  },
 ];
 
-const PreviewStrip = () => {
+// Monochromatic Telegram + WhatsApp SVG icons (use currentColor, no brand tint)
+const TelegramIcon = ({ className = "" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M21.5 3.5 L2.5 10.5 L10 13 L13 20.5 L21.5 3.5 Z" />
+    <path d="M10 13 L21.5 3.5" />
+  </svg>
+);
+
+const WhatsAppIcon = ({ className = "" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M20.5 12.1a8.5 8.5 0 1 1-3.7-7.02L21 3.5l-1.6 4.8" />
+    <path d="M8.5 8.7c.4 1.6 1.5 3 3 3.9M13 13.6c.9 1.5 2.3 2.6 3.9 3M13 13.6c-.4.2-.9.3-1.4.2M8.5 8.7c-.1-.5 0-1 .2-1.4M14.9 16.6l1.6-.7c.6-.3 1.3.1 1.3.8v.6c0 .8-.7 1.4-1.5 1.2A8.5 8.5 0 0 1 7 12.7c-.2-.8.4-1.5 1.2-1.5h.6c.7 0 1.1.7.8 1.3l-.7 1.6" />
+  </svg>
+);
+
+// ---------- Auto-play carousel ----------
+const Carousel = ({ photos, interval = 4500 }) => {
+  const [index, setIndex] = useState(0);
+  const hoverRef = useRef(false);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!hoverRef.current) {
+        setIndex((i) => (i + 1) % photos.length);
+      }
+    }, interval);
+    return () => clearInterval(id);
+  }, [photos.length, interval]);
+
   return (
     <div
-      data-testid="preview-strip"
-      className="w-full flex flex-col items-center gap-4"
+      data-testid="preview-carousel"
+      className="relative w-full aspect-[16/9] sm:aspect-[16/8] rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_-20px_rgba(74,14,23,0.6)]"
+      onMouseEnter={() => (hoverRef.current = true)}
+      onMouseLeave={() => (hoverRef.current = false)}
     >
-      <div className="flex items-center gap-3">
-        <div className="rose-divider" />
-        <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70">
-          Sneak peek
-        </p>
-        <div className="rose-divider" />
-      </div>
-
-      <div className="flex items-stretch justify-center gap-2 sm:gap-3 w-full">
-        {PREVIEW_PHOTOS.map((src, idx) => (
-          <div
-            key={idx}
-            data-testid={`preview-thumb-${idx}`}
-            className="preview-thumb group relative flex-1 aspect-[3/4] rounded-lg overflow-hidden border border-white/10"
-            style={{ animationDelay: `${idx * 120}ms` }}
-          >
-            <img
-              src={src}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover"
-              style={{ filter: "blur(14px) brightness(0.75) saturate(0.9)" }}
-              draggable={false}
+      {photos.map((p, i) => (
+        <div
+          key={p.url}
+          data-testid={`carousel-slide-${i}`}
+          className="absolute inset-0 transition-opacity duration-[1200ms] ease-in-out"
+          style={{ opacity: i === index ? 1 : 0 }}
+          aria-hidden={i !== index}
+        >
+          <img
+            src={p.url}
+            alt={p.caption}
+            className="w-full h-full object-cover"
+            draggable={false}
+            style={{
+              transform: i === index ? "scale(1.05)" : "scale(1)",
+              transition: "transform 5s ease-out",
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+          <div className="absolute bottom-4 left-5 flex items-center gap-3">
+            <div
+              className="h-px w-6"
+              style={{ background: "#EED6D3", opacity: 0.6 }}
             />
-            <div className="absolute inset-0 bg-black/40" />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-8 h-8 rounded-full border border-white/40 bg-black/40 backdrop-blur-md flex items-center justify-center">
-                <Lock strokeWidth={1} className="w-3 h-3 text-[#EED6D3]" />
-              </div>
-            </div>
+            <span className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-[#EED6D3]/80">
+              {p.caption}
+            </span>
           </div>
+        </div>
+      ))}
+
+      {/* Dots */}
+      <div
+        data-testid="carousel-dots"
+        className="absolute bottom-4 right-5 flex items-center gap-2"
+      >
+        {photos.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Ir a foto ${i + 1}`}
+            data-testid={`carousel-dot-${i}`}
+            onClick={() => setIndex(i)}
+            className="rounded-full transition-all duration-500"
+            style={{
+              width: i === index ? "24px" : "6px",
+              height: "3px",
+              background: "#EED6D3",
+              opacity: i === index ? 1 : 0.3,
+            }}
+          />
         ))}
       </div>
-
-      <p className="font-serif-luxe italic text-white/50 text-sm text-center">
-        Desbloquea {PREVIEW_PHOTOS.length}+ fotos y vídeos exclusivos
-      </p>
     </div>
   );
 };
@@ -85,7 +170,6 @@ const HeroLanding = () => {
         />
       </div>
 
-      {/* Gradient overlays for legibility */}
       <div
         aria-hidden
         className="absolute inset-0 bg-gradient-to-t from-black via-black/85 to-black/30"
@@ -124,7 +208,7 @@ const HeroLanding = () => {
       </header>
 
       {/* Center title */}
-      <section className="relative z-10 px-6 sm:px-10 mt-10 sm:mt-16 max-w-2xl mx-auto text-center">
+      <section className="relative z-10 px-6 sm:px-10 mt-8 sm:mt-14 max-w-2xl mx-auto text-center">
         <p
           data-testid="hero-eyebrow"
           className="font-body-clean text-[10px] sm:text-[11px] tracking-[0.55em] uppercase text-[#EED6D3]/80 mb-5 fade-in-slow"
@@ -155,8 +239,8 @@ const HeroLanding = () => {
 
       {/* Bottom preview + CTA */}
       <div className="relative z-10 px-6 sm:px-10 pb-8 sm:pb-12">
-        <div className="mx-auto max-w-md flex flex-col gap-6 fade-in-slower">
-          <PreviewStrip />
+        <div className="mx-auto max-w-xl flex flex-col gap-6 fade-in-slower">
+          <Carousel photos={CAROUSEL_PHOTOS} />
 
           <div className="flex flex-col gap-3">
             <button
@@ -183,6 +267,36 @@ const HeroLanding = () => {
             >
               <Heart strokeWidth={1.2} className="w-4 h-4 text-[#EED6D3]" />
               <span>Apoyar · propinas</span>
+            </button>
+          </div>
+
+          {/* Social pills — monochromatic, on-palette */}
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              data-testid="social-telegram"
+              onClick={() => {
+                trackEvent("cta_telegram_click");
+                handleOpen(TELEGRAM_URL);
+              }}
+              className="btn-social-luxe"
+              aria-label="Telegram"
+            >
+              <TelegramIcon className="w-4 h-4" />
+              <span>Telegram</span>
+            </button>
+            <button
+              type="button"
+              data-testid="social-whatsapp"
+              onClick={() => {
+                trackEvent("cta_whatsapp_click");
+                handleOpen(WHATSAPP_URL);
+              }}
+              className="btn-social-luxe"
+              aria-label="WhatsApp"
+            >
+              <WhatsAppIcon className="w-4 h-4" />
+              <span>WhatsApp</span>
             </button>
           </div>
 

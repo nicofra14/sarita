@@ -1,0 +1,45 @@
+{
+  "summary": "Iteration 5 verified the new HeroLanding autoplay Carousel (5 Unsplash slides) and the two on-palette monochromatic social CTAs (Telegram + WhatsApp), plus their backend event tracking. Full end-to-end flow tested on desktop (1920x1080) and mobile (390x844) after passing ValidationGate (math + slider). Backend regression run of test_events_and_stats.py: 17/17 passed including new cta_telegram_click and cta_whatsapp_click event types.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_events_and_stats.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Carousel is clean and idiomatic: setInterval in useEffect with proper cleanup, hoverRef (not state) to pause on hover without triggering re-renders; opacity crossfade with 1200ms transition works well over the 4500ms interval.",
+    "Monochromatic SVG icons are inline components with stroke=currentColor and color inherited from .btn-social-luxe (#EED6D3). Verified computed stroke = rgb(238,214,211) on both TelegramIcon and WhatsAppIcon paths; no green/blue brand fills or strokes anywhere.",
+    "ALLOWED_EVENT_TYPES set correctly extended with cta_telegram_click and cta_whatsapp_click; invalid types still 400.",
+    "Note: /api/stats /totals block still only reports the 6 original event types; new cta_telegram_click / cta_whatsapp_click counts are NOT surfaced in the stats totals. Currently they exist in the DB and in recent_events, but the StatsPage/dashboard will not show aggregated Telegram/WhatsApp CTR. Non-blocking for this iteration since the spec only required tracking, but flagging for future dashboard iteration.",
+    "Minor: Carousel dots are 3px tall / 6-24px wide — clickable but tap-target is small on mobile (below the 44x44 iOS HIG guideline). They still work reliably in Playwright touch simulation; consider a larger transparent hit area if user accessibility becomes a concern.",
+    "Placeholder URLs '#telegram' and '#whatsapp' cause handleOpen to call window.open(url, '_self'), which will navigate the SPA to '/#telegram'. This is fine for placeholders but the main agent should swap to real https:// t.me / wa.me links before launch (spec confirms this is placeholder).",
+    "Unsplash URLs (5 photos) all loaded 200 OK in the browser network log; carousel visually shows Sombra/Vino/Encaje/Seda/Editorial images as expected."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_events_and_stats.py (added cta_telegram_click and cta_whatsapp_click to VALID_EVENT_TYPES parametrize list)"
+  ],
+  "success_rate": {"backend": "100% (17/17 pytest)", "frontend": "100% (all carousel + social button assertions passed on desktop & mobile)"},
+  "test_credentials": "ADMIN_TOKEN = 'secret-stats-2026' (unchanged)",
+  "seed_data_creation": "During flow testing, ~8 events posted to db.events (math_passed, gate_passed x2 runs, cta_telegram_click x2, cta_whatsapp_click x2, plus deltas from stats delta tests). All untagged, harmless.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Autoplay pause-on-hover is real: hoverRef.current is set to true onMouseEnter of preview-carousel; the setInterval tick skips setIndex when hoverRef is true. So when writing autoplay verification scripts, MOVE THE MOUSE OFF the carousel (e.g. page.mouse.move(10, 10)) before waiting the 4500ms+transition window; otherwise the test will assert autoplay is broken when it is actually correctly paused. On mobile viewport (390x844), the ConfirmSlider still requires synthesized PointerEvent(pointerType='touch') dispatched on knob (pointerdown) and window (pointermove/pointerup) with pointerId=1 — dispatching to knob for move events does NOT work because the pointer leaves the knob hit area immediately (this behaviour was fixed in iteration 4 by attaching window-level listeners while dragging). Both social CTAs currently POST /api/events fire-and-forget; they DO also call window.open('#telegram' or '#whatsapp', '_self') which navigates the SPA hash but does not leave the page.",
+  "verified_behaviors": [
+    "PASS [DESKTOP 1920x1080]: Full flow math -> slider -> hero-landing -> carousel visible with 5 slides + 5 dots + captions SOMBRA/VINO/ENCAJE/SEDA/EDITORIAL.",
+    "PASS [DESKTOP]: Autoplay advances from slide 0 -> slide 1 after ~5s (interval 4500ms + 1200ms transition). Active dot expands to 24px, previous dot shrinks to 6px.",
+    "PASS [DESKTOP]: Clicking carousel-dot-2 sets slide 2 to opacity 1 and all others to opacity 0.",
+    "PASS [DESKTOP]: social-telegram computed color = rgb(238,214,211); path strokes = rgb(238,214,211); NO green/blue brand tint.",
+    "PASS [DESKTOP]: social-whatsapp computed color = rgb(238,214,211); path strokes = rgb(238,214,211); NO green/blue brand tint.",
+    "PASS [DESKTOP]: Clicking social-telegram fires POST /api/events {type:'cta_telegram_click', session_id:...} -> 200. Same for social-whatsapp with cta_whatsapp_click.",
+    "PASS [MOBILE 390x844]: Carousel fits (left=24, right=366, width=342) and social pills fit (tel right=189.5, wa right=347.4). document.scrollWidth == 390 (no horizontal overflow).",
+    "PASS [MOBILE]: Autoplay advances slide, dot 3 click navigates, both social CTAs fire correct backend events.",
+    "PASS: Zero page errors and zero console errors during full desktop AND mobile flows.",
+    "PASS [BACKEND 17/17 pytest]: cta_telegram_click and cta_whatsapp_click accepted (200); page_view / math_passed / gate_passed / gate_failed / cta_onlyfans_click / cta_tips_click still accepted; invalid type 'foo' still returns 400; /api/stats schema unchanged (totals/conversion/recent_events)."
+  ],
+  "rca of the issue": "n/a — no issues found this iteration; only observed nit: /api/stats totals block does not yet surface Telegram/WhatsApp counters (existing events are stored and appear in recent_events, just not aggregated in the totals response). Recommend main agent extend the totals dict + conversion pcts in server.py get_stats() and the StatsPage.js render when a dashboard update is desired."
+}

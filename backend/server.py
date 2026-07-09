@@ -48,6 +48,8 @@ ALLOWED_EVENT_TYPES = {
     "gate_failed",
     "cta_onlyfans_click",
     "cta_tips_click",
+    "cta_telegram_click",
+    "cta_whatsapp_click",
 }
 
 

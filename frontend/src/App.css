@@ -152,6 +152,35 @@
 }
 .btn-secondary-luxe:active { transform: scale(0.98); }
 
+/* Social pills (Telegram / WhatsApp) — monochromatic champagne pink */
+.btn-social-luxe {
+  background: rgba(238, 214, 211, 0.04);
+  color: #EED6D3;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(238, 214, 211, 0.25);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  transition: background-color 300ms ease, border-color 300ms ease,
+    color 300ms ease, transform 300ms ease, box-shadow 300ms ease;
+}
+.btn-social-luxe:hover {
+  background: rgba(238, 214, 211, 0.1);
+  border-color: rgba(238, 214, 211, 0.65);
+  box-shadow: 0 0 20px rgba(238, 214, 211, 0.12);
+  transform: translateY(-1px);
+}
+.btn-social-luxe:active { transform: scale(0.97); }
+
 /* Verify button on gate */
 .btn-verify {
   background: transparent;
