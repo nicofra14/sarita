@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Lock, Sparkles } from "lucide-react";
+import { trackEvent } from "../lib/analytics";
 
 const generateQuestion = () => {
   const operators = ["+", "-", "×"];
@@ -36,6 +37,11 @@ const ValidationGate = ({ onSuccess }) => {
     inputRef.current?.focus();
   }, [q]);
 
+  // Track initial page view once
+  useEffect(() => {
+    trackEvent("page_view");
+  }, []);
+
   const handleSubmit = (e) => {
     e?.preventDefault();
     const parsed = parseInt(value, 10);
@@ -47,10 +53,12 @@ const ValidationGate = ({ onSuccess }) => {
     }
     if (parsed === q.answer) {
       setError("");
+      trackEvent("gate_passed");
       setFadingOut(true);
       setTimeout(() => onSuccess?.(), 700);
     } else {
       setError("Respuesta incorrecta. Un nuevo enigma para ti…");
+      trackEvent("gate_failed");
       setShake(true);
       setTimeout(() => {
         setShake(false);

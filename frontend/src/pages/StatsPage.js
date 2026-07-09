@@ -1,0 +1,248 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { API } from "../lib/analytics";
+import { Lock, TrendingUp, Eye, MousePointerClick, Heart } from "lucide-react";
+
+const Metric = ({ icon: Icon, label, value, testid }) => (
+  <div
+    data-testid={testid}
+    className="glass-card p-6 flex flex-col gap-3 relative"
+  >
+    <div className="flex items-center justify-between">
+      <Icon strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
+      <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
+        {label}
+      </p>
+    </div>
+    <p className="font-serif-luxe text-4xl text-white tracking-wide">{value}</p>
+  </div>
+);
+
+const StatsPage = () => {
+  const [token, setToken] = useState("");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // Auto-load from ?token= in URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get("token");
+    if (t) {
+      setToken(t);
+      loadStats(t);
+    }
+  }, []);
+
+  const loadStats = async (t) => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await axios.get(`${API}/stats`, {
+        headers: { "X-Admin-Token": t },
+      });
+      setData(res.data);
+    } catch (e) {
+      setError(
+        e?.response?.status === 401
+          ? "Token incorrecto."
+          : "No se pudieron cargar las estadísticas."
+      );
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!token.trim()) return;
+    loadStats(token.trim());
+  };
+
+  if (!data) {
+    return (
+      <div
+        data-testid="stats-login"
+        className="min-h-dvh w-full spotlight-wine flex items-center justify-center px-6 py-12 noise-overlay relative"
+      >
+        <div className="glass-card relative z-10 w-full max-w-md p-10 sm:p-12">
+          <div className="flex flex-col items-center gap-4 mb-8">
+            <div className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center text-[#EED6D3]">
+              <Lock strokeWidth={1} className="w-4 h-4" />
+            </div>
+            <div className="rose-divider" />
+            <p className="font-body-clean text-[10px] tracking-[0.5em] uppercase text-white/60">
+              Panel privado
+            </p>
+          </div>
+
+          <h1 className="font-serif-luxe text-white text-3xl sm:text-4xl leading-tight text-center mb-8">
+            Estadísticas
+          </h1>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+            <input
+              data-testid="stats-token-input"
+              type="password"
+              className="luxe-input"
+              style={{ fontSize: "1.25rem", letterSpacing: "0.15em" }}
+              placeholder="token de acceso"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              autoComplete="off"
+            />
+            {error && (
+              <p
+                data-testid="stats-error"
+                className="font-body-clean text-[11px] tracking-[0.25em] uppercase text-rose-300/90 text-center"
+              >
+                {error}
+              </p>
+            )}
+            <div className="flex items-center justify-center">
+              <button
+                type="submit"
+                data-testid="stats-submit"
+                className="btn-verify"
+                disabled={loading}
+              >
+                <span>{loading ? "Cargando…" : "Entrar"}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const t = data.totals;
+  const c = data.conversion;
+
+  return (
+    <div
+      data-testid="stats-dashboard"
+      className="min-h-dvh w-full spotlight-wine px-6 sm:px-10 py-12 noise-overlay relative"
+    >
+      <div className="relative z-10 max-w-5xl mx-auto">
+        <header className="mb-12 flex flex-col items-center gap-4">
+          <div className="rose-divider" />
+          <p className="font-body-clean text-[10px] tracking-[0.5em] uppercase text-white/60">
+            Panel privado
+          </p>
+          <h1 className="font-serif-luxe text-white text-4xl sm:text-6xl leading-none text-center">
+            Estadísticas
+          </h1>
+          <p className="font-serif-luxe italic text-white/50 text-center max-w-md">
+            Cómo se comportan tus visitantes en tiempo real.
+          </p>
+        </header>
+
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          <Metric
+            icon={Eye}
+            label="Vistas"
+            value={t.page_views}
+            testid="metric-views"
+          />
+          <Metric
+            icon={Lock}
+            label="Validaciones"
+            value={t.gate_passed}
+            testid="metric-passed"
+          />
+          <Metric
+            icon={MousePointerClick}
+            label="Clic OnlyFans"
+            value={t.cta_onlyfans_click}
+            testid="metric-onlyfans"
+          />
+          <Metric
+            icon={Heart}
+            label="Clic Propinas"
+            value={t.cta_tips_click}
+            testid="metric-tips"
+          />
+        </section>
+
+        <section className="glass-card p-8 sm:p-10 mb-10" data-testid="conversion-section">
+          <div className="flex items-center gap-3 mb-8">
+            <TrendingUp strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
+            <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70">
+              Conversión
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+            <div>
+              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
+                Visitas → Validadas
+              </p>
+              <p className="font-serif-luxe text-3xl text-white">
+                {c.views_to_passed_pct}
+                <span className="text-[#EED6D3] text-xl">%</span>
+              </p>
+            </div>
+            <div>
+              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
+                Validadas → OnlyFans
+              </p>
+              <p className="font-serif-luxe text-3xl text-white">
+                {c.passed_to_onlyfans_pct}
+                <span className="text-[#EED6D3] text-xl">%</span>
+              </p>
+            </div>
+            <div>
+              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
+                Validadas → Propinas
+              </p>
+              <p className="font-serif-luxe text-3xl text-white">
+                {c.passed_to_tips_pct}
+                <span className="text-[#EED6D3] text-xl">%</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="glass-card p-8 sm:p-10" data-testid="recent-section">
+          <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70 mb-6">
+            Últimos eventos
+          </p>
+          {data.recent_events.length === 0 ? (
+            <p className="font-serif-luxe italic text-white/40">
+              Aún no hay actividad.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {data.recent_events.map((ev, i) => (
+                <li
+                  key={i}
+                  className="flex items-center justify-between gap-4 border-b border-white/5 pb-3 last:border-0"
+                >
+                  <span className="font-body-clean text-xs tracking-[0.2em] uppercase text-white/80">
+                    {ev.type.replace(/_/g, " ")}
+                  </span>
+                  <span className="font-body-clean text-[10px] tracking-[0.15em] uppercase text-white/40">
+                    {new Date(ev.timestamp).toLocaleString("es-ES")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <div className="mt-10 flex items-center justify-center">
+          <button
+            type="button"
+            data-testid="refresh-stats"
+            className="btn-verify"
+            onClick={() => loadStats(token)}
+          >
+            Actualizar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default StatsPage;

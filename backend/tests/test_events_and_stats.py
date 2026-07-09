@@ -1,0 +1,110 @@
+"""Backend tests for /api/events and /api/stats analytics feature."""
+import os
+import uuid
+import pytest
+import requests
+
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://verify-access-math.preview.emergentagent.com').rstrip('/')
+API = f"{BASE_URL}/api"
+ADMIN_TOKEN = "secret-stats-2026"
+
+VALID_EVENT_TYPES = [
+    "page_view",
+    "gate_passed",
+    "gate_failed",
+    "cta_onlyfans_click",
+    "cta_tips_click",
+]
+
+
+@pytest.fixture(scope="module")
+def session():
+    s = requests.Session()
+    s.headers.update({"Content-Type": "application/json"})
+    return s
+
+
+# ---- Events endpoint ----
+
+@pytest.mark.parametrize("event_type", VALID_EVENT_TYPES)
+def test_create_event_valid_types(session, event_type):
+    sid = f"TEST_{uuid.uuid4()}"
+    resp = session.post(f"{API}/events", json={"type": event_type, "session_id": sid})
+    assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
+    data = resp.json()
+    assert "id" in data and isinstance(data["id"], str) and len(data["id"]) > 0
+    assert data["type"] == event_type
+    assert data["session_id"] == sid
+    assert "timestamp" in data
+
+
+def test_create_event_invalid_type_returns_400(session):
+    resp = session.post(f"{API}/events", json={"type": "foo", "session_id": "TEST_bad"})
+    assert resp.status_code == 400, f"Expected 400 for invalid type, got {resp.status_code}: {resp.text}"
+
+
+def test_create_event_missing_session_id_ok(session):
+    """session_id is optional in the model."""
+    resp = session.post(f"{API}/events", json={"type": "page_view"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["type"] == "page_view"
+
+
+# ---- Stats endpoint ----
+
+def test_stats_without_token_returns_401(session):
+    resp = requests.get(f"{API}/stats")
+    assert resp.status_code == 401
+
+
+def test_stats_with_wrong_token_returns_401(session):
+    resp = requests.get(f"{API}/stats", headers={"X-Admin-Token": "wrong-token"})
+    assert resp.status_code == 401
+    resp2 = requests.get(f"{API}/stats", params={"token": "wrong-token"})
+    assert resp2.status_code == 401
+
+
+def test_stats_with_header_token_returns_200(session):
+    resp = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN})
+    assert resp.status_code == 200
+    data = resp.json()
+    # Structure checks
+    assert set(["totals", "conversion", "recent_events"]).issubset(data.keys())
+    for k in ["page_views", "gate_passed", "gate_failed", "cta_onlyfans_click", "cta_tips_click"]:
+        assert k in data["totals"]
+        assert isinstance(data["totals"][k], int)
+    for k in ["views_to_passed_pct", "passed_to_onlyfans_pct", "passed_to_tips_pct", "onlyfans_vs_tips_ratio"]:
+        assert k in data["conversion"]
+    assert isinstance(data["recent_events"], list)
+    assert len(data["recent_events"]) <= 20
+
+
+def test_stats_with_query_token_returns_200(session):
+    resp = requests.get(f"{API}/stats", params={"token": ADMIN_TOKEN})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "totals" in data
+
+
+def test_stats_page_views_delta_after_event(session):
+    """Post a page_view and verify counter increments."""
+    before = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    before_pv = before["totals"]["page_views"]
+
+    r = session.post(f"{API}/events", json={"type": "page_view", "session_id": "TEST_delta"})
+    assert r.status_code == 200
+
+    after = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    after_pv = after["totals"]["page_views"]
+    assert after_pv == before_pv + 1, f"Expected page_views to increment by 1: before={before_pv}, after={after_pv}"
+
+
+def test_stats_recent_events_reflect_latest(session):
+    unique_sid = f"TEST_recent_{uuid.uuid4()}"
+    r = session.post(f"{API}/events", json={"type": "cta_onlyfans_click", "session_id": unique_sid})
+    assert r.status_code == 200
+    data = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    # The just-posted event should be in the top-of-list recent events
+    session_ids = [ev.get("session_id") for ev in data["recent_events"]]
+    assert unique_sid in session_ids

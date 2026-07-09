@@ -1,4 +1,5 @@
 import { ArrowUpRight, Heart, Instagram } from "lucide-react";
+import { trackEvent } from "../lib/analytics";
 
 // Placeholders — reemplaza estos enlaces con las URLs reales
 const ONLYFANS_URL = "#onlyfans";
@@ -104,7 +105,10 @@ const HeroLanding = () => {
           <button
             type="button"
             data-testid="primary-cta"
-            onClick={() => handleOpen(ONLYFANS_URL)}
+            onClick={() => {
+              trackEvent("cta_onlyfans_click");
+              handleOpen(ONLYFANS_URL);
+            }}
             className="btn-primary-luxe w-full"
           >
             <span>Desbloquear contenido</span>
@@ -114,7 +118,10 @@ const HeroLanding = () => {
           <button
             type="button"
             data-testid="secondary-cta"
-            onClick={() => handleOpen(MONETIZATION_URL)}
+            onClick={() => {
+              trackEvent("cta_tips_click");
+              handleOpen(MONETIZATION_URL);
+            }}
             className="btn-secondary-luxe w-full"
           >
             <Heart strokeWidth={1.2} className="w-4 h-4 text-[#EED6D3]" />
