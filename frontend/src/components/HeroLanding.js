@@ -81,7 +81,7 @@ const Carousel = ({ photos, interval = 4500 }) => {
   return (
     <div
       data-testid="preview-carousel"
-      className="relative w-full aspect-[16/9] sm:aspect-[16/8] rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_-20px_rgba(74,14,23,0.6)]"
+      className="relative w-full mx-auto aspect-[4/5] sm:aspect-[3/4] max-w-[420px] sm:max-w-[460px] rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_-20px_rgba(74,14,23,0.6)] bg-black"
       onMouseEnter={() => (hoverRef.current = true)}
       onMouseLeave={() => (hoverRef.current = false)}
     >
@@ -93,17 +93,27 @@ const Carousel = ({ photos, interval = 4500 }) => {
           style={{ opacity: i === index ? 1 : 0 }}
           aria-hidden={i !== index}
         >
+          {/* Blurred background so foto complete y sin cortes se ve en cualquier dispositivo */}
+          <img
+            src={p.url}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover"
+            draggable={false}
+            style={{ filter: "blur(28px) brightness(0.55) saturate(0.9)", transform: "scale(1.15)" }}
+          />
+          {/* Foto principal SIN recortes */}
           <img
             src={p.url}
             alt={p.caption}
-            className="w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-contain"
             draggable={false}
             style={{
-              transform: i === index ? "scale(1.05)" : "scale(1)",
+              transform: i === index ? "scale(1.03)" : "scale(1)",
               transition: "transform 5s ease-out",
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
           <div className="absolute bottom-4 left-5 flex items-center gap-3">
             <div
               className="h-px w-6"

@@ -74,11 +74,26 @@ def test_stats_with_header_token_returns_200(session):
     data = resp.json()
     # Structure checks
     assert set(["totals", "conversion", "recent_events"]).issubset(data.keys())
-    for k in ["page_views", "math_passed", "gate_passed", "gate_failed", "cta_onlyfans_click", "cta_tips_click"]:
-        assert k in data["totals"]
-        assert isinstance(data["totals"][k], int)
-    for k in ["views_to_math_pct", "math_to_confirmed_pct", "views_to_passed_pct", "passed_to_onlyfans_pct", "passed_to_tips_pct", "onlyfans_vs_tips_ratio"]:
-        assert k in data["conversion"]
+    # All 8 totals keys must be present (page_views, math_passed, gate_passed, gate_failed, + 4 CTA click counters)
+    expected_totals_keys = {
+        "page_views", "math_passed", "gate_passed", "gate_failed",
+        "cta_onlyfans_click", "cta_tips_click", "cta_telegram_click", "cta_whatsapp_click",
+    }
+    assert expected_totals_keys.issubset(set(data["totals"].keys())), (
+        f"Missing totals keys: {expected_totals_keys - set(data['totals'].keys())}"
+    )
+    for k in expected_totals_keys:
+        assert isinstance(data["totals"][k], int), f"{k} must be int, got {type(data['totals'][k])}"
+    # All 8 conversion keys must be present (7 pcts + ratio)
+    expected_conversion_keys = {
+        "views_to_math_pct", "math_to_confirmed_pct", "views_to_passed_pct",
+        "passed_to_onlyfans_pct", "passed_to_tips_pct",
+        "passed_to_telegram_pct", "passed_to_whatsapp_pct",
+        "onlyfans_vs_tips_ratio",
+    }
+    assert expected_conversion_keys.issubset(set(data["conversion"].keys())), (
+        f"Missing conversion keys: {expected_conversion_keys - set(data['conversion'].keys())}"
+    )
     assert isinstance(data["recent_events"], list)
     assert len(data["recent_events"]) <= 20
 
@@ -127,3 +142,33 @@ def test_stats_recent_events_reflect_latest(session):
     # The just-posted event should be in the top-of-list recent events
     session_ids = [ev.get("session_id") for ev in data["recent_events"]]
     assert unique_sid in session_ids
+
+
+def test_stats_telegram_delta_after_event(session):
+    """Post a cta_telegram_click and verify the aggregated counter + conversion pct exist."""
+    before = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    before_tg = before["totals"]["cta_telegram_click"]
+
+    r = session.post(f"{API}/events", json={"type": "cta_telegram_click", "session_id": "TEST_tg_delta"})
+    assert r.status_code == 200
+
+    after = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    after_tg = after["totals"]["cta_telegram_click"]
+    assert after_tg == before_tg + 1, f"telegram totals did not increment: {before_tg}->{after_tg}"
+    assert "passed_to_telegram_pct" in after["conversion"]
+    assert isinstance(after["conversion"]["passed_to_telegram_pct"], (int, float))
+
+
+def test_stats_whatsapp_delta_after_event(session):
+    """Post a cta_whatsapp_click and verify aggregated counter + conversion pct."""
+    before = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    before_wa = before["totals"]["cta_whatsapp_click"]
+
+    r = session.post(f"{API}/events", json={"type": "cta_whatsapp_click", "session_id": "TEST_wa_delta"})
+    assert r.status_code == 200
+
+    after = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    after_wa = after["totals"]["cta_whatsapp_click"]
+    assert after_wa == before_wa + 1, f"whatsapp totals did not increment: {before_wa}->{after_wa}"
+    assert "passed_to_whatsapp_pct" in after["conversion"]
+    assert isinstance(after["conversion"]["passed_to_whatsapp_pct"], (int, float))

@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../lib/analytics";
-import { Lock, TrendingUp, Eye, MousePointerClick, Heart } from "lucide-react";
+import {
+  Lock,
+  TrendingUp,
+  Eye,
+  MousePointerClick,
+  Heart,
+  Send,
+  MessageCircle,
+} from "lucide-react";
 
 const Metric = ({ icon: Icon, label, value, testid }) => (
   <div
@@ -138,7 +146,7 @@ const StatsPage = () => {
           </p>
         </header>
 
-        <section className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-10">
+        <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 mb-10">
           <Metric
             icon={Eye}
             label="Vistas"
@@ -169,6 +177,18 @@ const StatsPage = () => {
             value={t.cta_tips_click}
             testid="metric-tips"
           />
+          <Metric
+            icon={Send}
+            label="Clic Telegram"
+            value={t.cta_telegram_click}
+            testid="metric-telegram"
+          />
+          <Metric
+            icon={MessageCircle}
+            label="Clic WhatsApp"
+            value={t.cta_whatsapp_click}
+            testid="metric-whatsapp"
+          />
         </section>
 
         <section className="glass-card p-8 sm:p-10 mb-10" data-testid="conversion-section">
@@ -178,7 +198,7 @@ const StatsPage = () => {
               Conversión
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
             <div>
               <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
                 Vistas → Matemática
@@ -212,6 +232,24 @@ const StatsPage = () => {
               </p>
               <p className="font-serif-luxe text-3xl text-white">
                 {c.passed_to_tips_pct}
+                <span className="text-[#EED6D3] text-xl">%</span>
+              </p>
+            </div>
+            <div>
+              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
+                +18 → Telegram
+              </p>
+              <p className="font-serif-luxe text-3xl text-white">
+                {c.passed_to_telegram_pct}
+                <span className="text-[#EED6D3] text-xl">%</span>
+              </p>
+            </div>
+            <div>
+              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
+                +18 → WhatsApp
+              </p>
+              <p className="font-serif-luxe text-3xl text-white">
+                {c.passed_to_whatsapp_pct}
                 <span className="text-[#EED6D3] text-xl">%</span>
               </p>
             </div>

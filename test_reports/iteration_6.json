@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 6 validated (a) new Telegram + WhatsApp counters on the /stats dashboard and (b) the carousel photo full-visibility fix (portrait aspect + object-contain + blurred backdrop). Backend: 19/19 pytest passed including two new delta tests for cta_telegram_click / cta_whatsapp_click. Frontend: dashboard renders all 7 metric cards (metric-views / math / passed / onlyfans / tips / telegram / whatsapp) with numeric values from backend, and 6 conversion percentage tiles including '+18 → Telegram' (23.1%) and '+18 → WhatsApp' (23.1%). Carousel container is portrait (0.75 desktop 3/4, 0.80 mobile 4/5), each slide has 2 <img> layers (backdrop object-cover+blur(28px), main object-contain). With natural 1080x1778 model photos, the fitted image (373x613 on desktop, 260x428 on mobile) fits entirely within the container — zero cropping. Zero console/page errors during full flow on desktop and mobile.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_events_and_stats.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Backend /api/stats totals now correctly exposes all 8 event counters (page_views, math_passed, gate_passed, gate_failed, cta_onlyfans_click, cta_tips_click, cta_telegram_click, cta_whatsapp_click). Conversion dict adds passed_to_telegram_pct + passed_to_whatsapp_pct alongside the existing 5 pcts and onlyfans_vs_tips_ratio — matches spec exactly (8 conversion keys total).",
+    "StatsPage.js metric grid: `grid-cols-2 sm:grid-cols-4 lg:grid-cols-7` renders 7 cards; on lg it's a single row of 7 which is elegant. On sm/md (4 cols) the last row has 3 cards which wrap cleanly. Icon assignment is sensible (Send for Telegram, MessageCircle for WhatsApp) and consistent with lucide-react.",
+    "HeroLanding.js Carousel: aspect-[4/5] sm:aspect-[3/4] with max-w-[420px] sm:max-w-[460px] correctly produces the portrait container. Two <img> tags per slide — the backdrop uses filter blur(28px) brightness(0.55) saturate(0.9) transform scale(1.15) to fill any letterbox with an on-brand color wash. Both images use draggable={false}. Clean and idiomatic.",
+    "Nit: The backdrop <img> has alt='' and aria-hidden='true' — correct for decorative image. Good accessibility.",
+    "Nit: Both slide <img> elements load the same URL twice (once as backdrop, once as main). Browser cache reuses the same asset so there's no double network cost, but a11y readers may see two nearly-identical img elements per slide (backdrop is aria-hidden so effectively one). Acceptable.",
+    "test_events_and_stats.py updated: stats schema check now enforces all 8 totals keys + all 8 conversion keys; added test_stats_telegram_delta_after_event and test_stats_whatsapp_delta_after_event so any future removal of these counters will fail loudly."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_events_and_stats.py (extended stats schema assertions to require all 8 totals + 8 conversion keys; added 2 delta tests for cta_telegram_click and cta_whatsapp_click aggregation)"
+  ],
+  "success_rate": {"backend": "100% (19/19 pytest)", "frontend": "100% (all dashboard + carousel assertions passed on desktop 1920x1080 and mobile 390x844)"},
+  "test_credentials": "ADMIN_TOKEN = 'secret-stats-2026'",
+  "seed_data_creation": "Flow testing added ~7 events (page_view, math_passed, gate_passed, cta_telegram_click x1, cta_whatsapp_click x1) plus 2 events from delta tests. All harmless.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The carousel now has TWO <img> per slide. When writing selectors, always target `[data-testid='carousel-slide-N'] img:nth-of-type(2)` OR `img[alt!='']` for the main (unblurred, object-contain) foreground image; the first img has alt='' + aria-hidden='true' + is the blurred backdrop and will confuse assertions about the visible model. To confirm 'no cropping', compute Math.min(cw/naturalW, ch/naturalH) * natural{W,H} and verify both dimensions are <= container size (this is exactly what object-contain does). Portrait aspect ratios are 0.75 on desktop (3/4) and 0.80 on mobile (4/5). All existing selectors from iteration 5 (preview-carousel, carousel-dot-N, social-telegram, social-whatsapp, primary-cta, secondary-cta, age-slider-*) remain valid. Slider drag on desktop works reliably with page.mouse.down/move/up (dispatches PointerEvents automatically).",
+  "verified_behaviors": [
+    "PASS [BACKEND 19/19 pytest]: /api/stats totals contains all 8 keys and integers; conversion contains all 8 keys (7 pcts + 1 ratio). Posting cta_telegram_click increments cta_telegram_click by exactly 1 in totals; same for cta_whatsapp_click. All 8 valid event types accepted (200); invalid 'foo' rejected (400).",
+    "PASS [FRONTEND /stats?token=secret-stats-2026]: dashboard shows 7 metric cards with data-testid metric-{views,math,passed,onlyfans,tips,telegram,whatsapp}, each with numeric value (e.g. views=105, telegram=9, whatsapp=9). Conversion section renders 6 percentage tiles including '+18 → Telegram' (23.1%) and '+18 → WhatsApp' (23.1%).",
+    "PASS [DESKTOP 1920x1080]: Carousel container 460x613 (ratio 0.75 == 3/4 portrait). Two img per slide: backdrop object-cover + blur(28px), main object-contain. Main natural 1080x1778 fits as 373x613 → zero cropping.",
+    "PASS [MOBILE 390x844]: Carousel container 342x428 (ratio 0.80 == 4/5 portrait). Main object-contain fits as 260x428 → zero cropping. Blurred backdrop fills the ~82px letterbox on each side. Zero horizontal overflow.",
+    "PASS regression: primary-cta, secondary-cta, social-telegram, social-whatsapp all fire POST /api/events with correct type. Zero page errors, zero console errors during entire desktop + mobile flow."
+  ],
+  "rca of the issue": "n/a — spec fully implemented and verified."
+}

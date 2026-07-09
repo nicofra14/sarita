@@ -117,6 +117,8 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
     gate_failed = counts.get("gate_failed", 0)
     onlyfans = counts.get("cta_onlyfans_click", 0)
     tips = counts.get("cta_tips_click", 0)
+    telegram = counts.get("cta_telegram_click", 0)
+    whatsapp = counts.get("cta_whatsapp_click", 0)
 
     def pct(num, den):
         return round((num / den) * 100, 1) if den else 0.0
@@ -133,6 +135,8 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
             "gate_failed": gate_failed,
             "cta_onlyfans_click": onlyfans,
             "cta_tips_click": tips,
+            "cta_telegram_click": telegram,
+            "cta_whatsapp_click": whatsapp,
         },
         "conversion": {
             "views_to_math_pct": pct(math_passed, page_views),
@@ -140,6 +144,8 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
             "views_to_passed_pct": pct(gate_passed, page_views),
             "passed_to_onlyfans_pct": pct(onlyfans, gate_passed),
             "passed_to_tips_pct": pct(tips, gate_passed),
+            "passed_to_telegram_pct": pct(telegram, gate_passed),
+            "passed_to_whatsapp_pct": pct(whatsapp, gate_passed),
             "onlyfans_vs_tips_ratio": (
                 round(onlyfans / tips, 2) if tips else (float(onlyfans) if onlyfans else 0.0)
             ),
