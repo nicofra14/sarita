@@ -1,0 +1,30 @@
+{
+  "summary": "Iteration 8 re-verifies the URL-fragment token parsing fix flagged in iteration 7. All targeted scenarios PASS. Fix in StatsPage.js useEffect (lines 40-54) correctly handles all 3 URL shapes: (1) '?token=X%23' via URLSearchParams (encoded '#' preserved in location.search); (2) '?token=X#' — location.hash === '' but window.location.href.endsWith('#') === true, so extra branch re-appends '#'; (3) '?token=X#foo' — location.hash === '#foo', concatenated onto token producing 'SaritaMoraOnlyfans2006#foo' → 401 → login form + 'Token incorrecto.' (correct auth failure UX). Refresh-button regression re-verified end-to-end: POST /api/events (cta_onlyfans_click) → click [data-testid=refresh-stats] → metric-onlyfans incremented by exactly +1 (23→24), dashboard remained mounted throughout, no console pageerrors. Backend regression: 19/19 pytest still pass against ADMIN_TOKEN='SaritaMoraOnlyfans2006#'. No console pageerrors; only expected 401 network errors in TEST 3.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_events_and_stats.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "StatsPage.js useEffect fix is minimal (2 extra lines), correct, and well commented explaining the Chromium behaviour. The order of branches is right: check non-empty hash first (covers '#foo' body), then trailing-'#' via endsWith (covers lone '#').",
+    "test_credentials.md now clearly documents both variants — '%23' as primary, literal '#' as alternate — matching the code capability. Good UX for the operator.",
+    "Refresh button still preserves dashboard on transient error via `setData((prev) => (prev ? prev : null))`. No regression."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100% (19/19 pytest)",
+    "frontend": "100% — %23 auto-load PASS, literal '#' auto-load PASS (fix works), '#foo' fragment PASS (401 → login + 'Token incorrecto.' as expected), refresh button PASS (+1 delta, dashboard persistent, no console errors)"
+  },
+  "test_credentials": "ADMIN_TOKEN='SaritaMoraOnlyfans2006#' (matches /app/backend/.env and /app/memory/test_credentials.md)",
+  "seed_data_creation": "TEST_refresh_iter8 (1 cta_onlyfans_click) plus 9 events from pytest deltas. Prefixed TEST_ where applicable. Harmless.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The literal-'#' auto-load case is now working. To reproduce: (a) use page.goto with '%23' URL-encoded — works via URLSearchParams branch, hash stays ''; (b) to reproduce the real user paste of literal '#', navigate to a DIFFERENT path first (e.g. '/'), then do page.evaluate(\"window.location.href = 'https://.../stats?token=SaritaMoraOnlyfans2006#'\") — path change forces a real page load and the useEffect fires on the fresh /stats mount. Doing page.goto directly with a trailing lone '#' strips it in Chromium/Playwright. The '#foo' fragment case correctly fails auth because the reconstructed token includes '#foo' which doesn't match ADMIN_TOKEN — this is the intended behaviour (any content after '#' in the URL is treated as part of the token).",
+  "rca of the issue": "N/A — iteration 7 bug is fixed. RCA reference: in Chromium, `location.hash` is '' for a URL ending with a lone '#' because the fragment content is empty, but the '#' character remains in `location.href`. The fix adds `else if (window.location.href.endsWith('#')) t = t + '#'` after the existing `if (window.location.hash) t = t + window.location.hash` branch. This preserves both the non-empty-fragment case (e.g. '#foo') and the lone trailing '#' case."
+}

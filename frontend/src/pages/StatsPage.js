@@ -33,13 +33,19 @@ const StatsPage = () => {
   const [loading, setLoading] = useState(false);
 
   // Auto-load from ?token= in URL — el ADMIN_TOKEN puede contener '#',
-  // que el navegador interpreta como inicio de fragmento. Concatenamos
-  // window.location.hash para reconstruir el token completo.
+  // que el navegador interpreta como inicio de fragmento URL.
+  // En Chromium, un '#' al final del URL produce location.hash === ''
+  // (fragmento vacío), pero el carácter '#' sí queda en location.href.
+  // Reconstruimos el token completo mirando ambos.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     let t = params.get("token");
-    if (t !== null && window.location.hash) {
-      t = t + window.location.hash;
+    if (t !== null) {
+      if (window.location.hash) {
+        t = t + window.location.hash;
+      } else if (window.location.href.endsWith("#")) {
+        t = t + "#";
+      }
     }
     if (t) {
       setToken(t);
