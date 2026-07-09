@@ -181,6 +181,28 @@
 }
 .btn-social-luxe:active { transform: scale(0.97); }
 
+/* Preset chip on stats filter */
+.preset-chip {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: background-color 250ms ease, border-color 250ms ease,
+    color 250ms ease;
+}
+.preset-chip:hover {
+  background: rgba(238, 214, 211, 0.08);
+  border-color: rgba(238, 214, 211, 0.5);
+  color: #EED6D3;
+}
+
 /* Verify button on gate */
 .btn-verify {
   background: transparent;

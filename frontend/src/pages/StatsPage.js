@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import { API } from "../lib/analytics";
 import {
   Lock,
-  TrendingUp,
-  Eye,
   MousePointerClick,
   Heart,
   Send,
   MessageCircle,
-  Clock,
+  Calendar,
+  RotateCw,
 } from "lucide-react";
 
 const relativeTime = (iso) => {
@@ -38,18 +37,37 @@ const formatFull = (iso) => {
   });
 };
 
-const Metric = ({ icon: Icon, label, value, testid }) => (
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const daysAgoISO = (n) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+};
+
+const CLICK_TYPES_LABELS = {
+  cta_onlyfans_click: "OnlyFans",
+  cta_tips_click: "Propinas",
+  cta_telegram_click: "Telegram",
+  cta_whatsapp_click: "WhatsApp",
+};
+
+const MetricBig = ({ icon: Icon, label, value, testid }) => (
   <div
     data-testid={testid}
-    className="glass-card p-6 flex flex-col gap-3 relative"
+    className="glass-card p-6 sm:p-8 flex flex-col gap-4 relative"
   >
     <div className="flex items-center justify-between">
-      <Icon strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
-      <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
+      <Icon strokeWidth={1} className="w-5 h-5 text-[#EED6D3]" />
+      <p className="font-body-clean text-[10px] tracking-[0.35em] uppercase text-white/50">
         {label}
       </p>
     </div>
-    <p className="font-serif-luxe text-4xl text-white tracking-wide">{value}</p>
+    <p className="font-serif-luxe text-5xl sm:text-6xl text-white tracking-wide">
+      {value}
+    </p>
+    <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/30">
+      clics
+    </p>
   </div>
 );
 
@@ -58,12 +76,33 @@ const StatsPage = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
 
-  // Auto-load from ?token= in URL — el ADMIN_TOKEN puede contener '#',
-  // que el navegador interpreta como inicio de fragmento URL.
-  // En Chromium, un '#' al final del URL produce location.hash === ''
-  // (fragmento vacío), pero el carácter '#' sí queda en location.href.
-  // Reconstruimos el token completo mirando ambos.
+  const loadStats = useCallback(async (t, s, e) => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = {};
+      if (s) params.start = s;
+      if (e) params.end = e;
+      const res = await axios.get(`${API}/stats`, {
+        headers: { "X-Admin-Token": t },
+        params,
+      });
+      setData(res.data);
+    } catch (err) {
+      const message =
+        err?.response?.status === 401
+          ? "Token incorrecto."
+          : "No se pudieron cargar las estadísticas.";
+      setError(message);
+      setData((prev) => (prev ? prev : null));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     let t = params.get("token");
@@ -76,36 +115,20 @@ const StatsPage = () => {
     }
     if (t) {
       setToken(t);
-      loadStats(t);
+      loadStats(t, "", "");
     }
-  }, []);
-
-  const loadStats = async (t) => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await axios.get(`${API}/stats`, {
-        headers: { "X-Admin-Token": t },
-      });
-      setData(res.data);
-    } catch (e) {
-      const message =
-        e?.response?.status === 401
-          ? "Token incorrecto."
-          : "No se pudieron cargar las estadísticas.";
-      setError(message);
-      // Sólo volver al login si aún no había datos cargados (primer intento).
-      // Si ya hay dashboard visible, mantenerlo y mostrar el error en línea.
-      setData((prev) => (prev ? prev : null));
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [loadStats]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!token.trim()) return;
-    loadStats(token.trim());
+    loadStats(token.trim(), start, end);
+  };
+
+  const applyRange = (s, e) => {
+    setStart(s);
+    setEnd(e);
+    loadStats(token, s, e);
   };
 
   if (!data) {
@@ -165,7 +188,11 @@ const StatsPage = () => {
   }
 
   const t = data.totals;
-  const c = data.conversion;
+  const clicksTotal =
+    t.cta_onlyfans_click +
+    t.cta_tips_click +
+    t.cta_telegram_click +
+    t.cta_whatsapp_click;
 
   return (
     <div
@@ -179,212 +206,232 @@ const StatsPage = () => {
             Panel privado
           </p>
           <h1 className="font-serif-luxe text-white text-4xl sm:text-6xl leading-none text-center">
-            Estadísticas
+            Clics
           </h1>
           <p className="font-serif-luxe italic text-white/50 text-center max-w-md">
-            Cómo se comportan tus visitantes en tiempo real.
+            Clics reales de tus 4 enlaces, filtrables por franja de fechas.
           </p>
         </header>
 
-        {/* Rango de datos: primer evento, último evento, hora servidor */}
+        {/* Filtro de rango */}
         <section
-          data-testid="range-section"
-          className="glass-card p-6 mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+          data-testid="filter-section"
+          className="glass-card p-6 sm:p-8 mb-8"
         >
-          <div className="flex items-center gap-3">
-            <Clock strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
-            <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/60">
-              Datos reales · {data.recent_events.length} eventos recientes
+          <div className="flex items-center gap-3 mb-6">
+            <Calendar strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
+            <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70">
+              Franja de fechas
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8">
-            <div data-testid="range-first">
-              <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
-                Primer evento
-              </p>
-              <p className="font-body-clean text-xs text-white/80 mt-1">
-                {formatFull(data.range?.first_event)}
-              </p>
-              <p className="font-body-clean text-[10px] text-[#EED6D3]/70 mt-0.5">
-                {relativeTime(data.range?.first_event)}
-              </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label
+                htmlFor="start-date"
+                className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 block mb-2"
+              >
+                Desde
+              </label>
+              <input
+                id="start-date"
+                data-testid="filter-start"
+                type="date"
+                value={start}
+                max={end || todayISO()}
+                onChange={(e) => setStart(e.target.value)}
+                className="w-full bg-white/[0.03] border border-white/15 rounded-lg px-4 py-3 text-white text-sm font-body-clean focus:outline-none focus:border-[#EED6D3]/60 transition-colors"
+              />
             </div>
-            <div data-testid="range-last">
-              <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
-                Último evento
-              </p>
-              <p className="font-body-clean text-xs text-white/80 mt-1">
-                {formatFull(data.range?.last_event)}
-              </p>
-              <p className="font-body-clean text-[10px] text-[#EED6D3]/70 mt-0.5">
-                {relativeTime(data.range?.last_event)}
-              </p>
+            <div>
+              <label
+                htmlFor="end-date"
+                className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 block mb-2"
+              >
+                Hasta
+              </label>
+              <input
+                id="end-date"
+                data-testid="filter-end"
+                type="date"
+                value={end}
+                min={start || undefined}
+                max={todayISO()}
+                onChange={(e) => setEnd(e.target.value)}
+                className="w-full bg-white/[0.03] border border-white/15 rounded-lg px-4 py-3 text-white text-sm font-body-clean focus:outline-none focus:border-[#EED6D3]/60 transition-colors"
+              />
             </div>
-            <div data-testid="range-now">
-              <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
-                Hora servidor
-              </p>
-              <p className="font-body-clean text-xs text-white/80 mt-1">
+            <div className="flex items-end">
+              <button
+                type="button"
+                data-testid="filter-apply"
+                onClick={() => loadStats(token, start, end)}
+                disabled={loading}
+                className="btn-verify w-full"
+              >
+                {loading ? "Cargando…" : "Aplicar"}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="preset-today"
+              onClick={() => applyRange(todayISO(), todayISO())}
+              className="preset-chip"
+            >
+              Hoy
+            </button>
+            <button
+              type="button"
+              data-testid="preset-yesterday"
+              onClick={() => applyRange(daysAgoISO(1), daysAgoISO(1))}
+              className="preset-chip"
+            >
+              Ayer
+            </button>
+            <button
+              type="button"
+              data-testid="preset-7d"
+              onClick={() => applyRange(daysAgoISO(6), todayISO())}
+              className="preset-chip"
+            >
+              Últimos 7 días
+            </button>
+            <button
+              type="button"
+              data-testid="preset-30d"
+              onClick={() => applyRange(daysAgoISO(29), todayISO())}
+              className="preset-chip"
+            >
+              Últimos 30 días
+            </button>
+            <button
+              type="button"
+              data-testid="preset-all"
+              onClick={() => applyRange("", "")}
+              className="preset-chip"
+            >
+              Todo
+            </button>
+          </div>
+
+          <div className="mt-6 pt-6 border-t border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p
+              data-testid="filter-summary"
+              className="font-body-clean text-[11px] text-white/60"
+            >
+              {data.range?.filter_start || data.range?.filter_end
+                ? `Mostrando del ${data.range.filter_start || "inicio"} al ${
+                    data.range.filter_end || "hoy"
+                  }`
+                : "Mostrando todos los datos"}
+            </p>
+            <p className="font-body-clean text-[10px] text-white/40">
+              Actualizado {relativeTime(data.range?.server_now)} ·{" "}
+              <span className="text-[#EED6D3]/70">
                 {formatFull(data.range?.server_now)}
-              </p>
-              <p className="font-body-clean text-[10px] text-[#EED6D3]/70 mt-0.5">
-                actualizado {relativeTime(data.range?.server_now)}
-              </p>
-            </div>
+              </span>
+            </p>
           </div>
         </section>
 
-        <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 mb-10">
-          <Metric
-            icon={Eye}
-            label="Vistas"
-            value={t.page_views}
-            testid="metric-views"
-          />
-          <Metric
-            icon={Lock}
-            label="Matemática ok"
-            value={t.math_passed}
-            testid="metric-math"
-          />
-          <Metric
-            icon={Lock}
-            label="+18 confirmado"
-            value={t.gate_passed}
-            testid="metric-passed"
-          />
-          <Metric
+        {/* Total de clics */}
+        <section
+          data-testid="total-section"
+          className="glass-card p-6 sm:p-8 mb-8 text-center"
+        >
+          <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/50 mb-2">
+            Total clics en la franja
+          </p>
+          <p
+            data-testid="metric-clicks-total"
+            className="font-serif-luxe text-6xl sm:text-7xl text-white"
+          >
+            {clicksTotal}
+          </p>
+        </section>
+
+        {/* 4 métricas de clics */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <MetricBig
             icon={MousePointerClick}
-            label="Clic OnlyFans"
+            label="OnlyFans"
             value={t.cta_onlyfans_click}
             testid="metric-onlyfans"
           />
-          <Metric
+          <MetricBig
             icon={Heart}
-            label="Clic Propinas"
+            label="Propinas"
             value={t.cta_tips_click}
             testid="metric-tips"
           />
-          <Metric
+          <MetricBig
             icon={Send}
-            label="Clic Telegram"
+            label="Telegram"
             value={t.cta_telegram_click}
             testid="metric-telegram"
           />
-          <Metric
+          <MetricBig
             icon={MessageCircle}
-            label="Clic WhatsApp"
+            label="WhatsApp"
             value={t.cta_whatsapp_click}
             testid="metric-whatsapp"
           />
         </section>
 
-        <section className="glass-card p-8 sm:p-10 mb-10" data-testid="conversion-section">
-          <div className="flex items-center gap-3 mb-8">
-            <TrendingUp strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
-            <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70">
-              Conversión
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
-            <div>
-              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                Vistas → Matemática
-              </p>
-              <p className="font-serif-luxe text-3xl text-white">
-                {c.views_to_math_pct}
-                <span className="text-[#EED6D3] text-xl">%</span>
-              </p>
-            </div>
-            <div>
-              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                Matemática → +18
-              </p>
-              <p className="font-serif-luxe text-3xl text-white">
-                {c.math_to_confirmed_pct}
-                <span className="text-[#EED6D3] text-xl">%</span>
-              </p>
-            </div>
-            <div>
-              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                +18 → OnlyFans
-              </p>
-              <p className="font-serif-luxe text-3xl text-white">
-                {c.passed_to_onlyfans_pct}
-                <span className="text-[#EED6D3] text-xl">%</span>
-              </p>
-            </div>
-            <div>
-              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                +18 → Propinas
-              </p>
-              <p className="font-serif-luxe text-3xl text-white">
-                {c.passed_to_tips_pct}
-                <span className="text-[#EED6D3] text-xl">%</span>
-              </p>
-            </div>
-            <div>
-              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                +18 → Telegram
-              </p>
-              <p className="font-serif-luxe text-3xl text-white">
-                {c.passed_to_telegram_pct}
-                <span className="text-[#EED6D3] text-xl">%</span>
-              </p>
-            </div>
-            <div>
-              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                +18 → WhatsApp
-              </p>
-              <p className="font-serif-luxe text-3xl text-white">
-                {c.passed_to_whatsapp_pct}
-                <span className="text-[#EED6D3] text-xl">%</span>
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="glass-card p-8 sm:p-10" data-testid="recent-section">
+        {/* Detalle de clics recientes */}
+        <section className="glass-card p-6 sm:p-8" data-testid="recent-section">
           <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70 mb-6">
-            Últimos {data.recent_events.length} eventos
+            Últimos clics en detalle
           </p>
-          {data.recent_events.length === 0 ? (
-            <p className="font-serif-luxe italic text-white/40">
-              Aún no hay actividad.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {data.recent_events.map((ev, i) => (
-                <li
-                  key={i}
-                  data-testid={`recent-event-${i}`}
-                  className="flex items-center justify-between gap-4 border-b border-white/5 pb-3 last:border-0"
-                >
-                  <span className="font-body-clean text-xs tracking-[0.2em] uppercase text-white/80">
-                    {ev.type.replace(/_/g, " ")}
-                  </span>
-                  <div className="text-right">
-                    <p className="font-body-clean text-[11px] text-white/70">
-                      {formatFull(ev.timestamp)}
-                    </p>
-                    <p className="font-body-clean text-[10px] text-[#EED6D3]/70">
-                      {relativeTime(ev.timestamp)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          {(() => {
+            const clickEvents = (data.recent_events || []).filter((ev) =>
+              Object.prototype.hasOwnProperty.call(CLICK_TYPES_LABELS, ev.type)
+            );
+            if (clickEvents.length === 0) {
+              return (
+                <p className="font-serif-luxe italic text-white/40">
+                  Aún no hay clics en esta franja.
+                </p>
+              );
+            }
+            return (
+              <ul className="flex flex-col gap-3">
+                {clickEvents.map((ev, i) => (
+                  <li
+                    key={i}
+                    data-testid={`recent-click-${i}`}
+                    className="flex items-center justify-between gap-4 border-b border-white/5 pb-3 last:border-0"
+                  >
+                    <span className="font-body-clean text-xs tracking-[0.2em] uppercase text-white/80">
+                      {CLICK_TYPES_LABELS[ev.type]}
+                    </span>
+                    <div className="text-right">
+                      <p className="font-body-clean text-[11px] text-white/70">
+                        {formatFull(ev.timestamp)}
+                      </p>
+                      <p className="font-body-clean text-[10px] text-[#EED6D3]/70">
+                        {relativeTime(ev.timestamp)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
         </section>
 
         <div className="mt-10 flex items-center justify-center gap-4">
           <button
             type="button"
             data-testid="refresh-stats"
-            className="btn-verify"
-            onClick={() => loadStats(token)}
+            className="btn-verify inline-flex items-center gap-2"
+            onClick={() => loadStats(token, start, end)}
             disabled={loading}
           >
+            <RotateCw strokeWidth={1.5} className="w-3 h-3" />
             {loading ? "Actualizando…" : "Actualizar"}
           </button>
           {error && (

@@ -102,12 +102,34 @@ async def create_event(input: EventCreate):
 
 
 @api_router.get("/stats")
-async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: Optional[str] = None):
+async def get_stats(
+    x_admin_token: Optional[str] = Header(default=None),
+    token: Optional[str] = None,
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+):
     supplied = x_admin_token or token
     if supplied != ADMIN_TOKEN:
         raise HTTPException(status_code=401, detail="Unauthorized")
 
-    pipeline = [{"$group": {"_id": "$type", "count": {"$sum": 1}}}]
+    # Optional date-range filter: `start` and `end` should be ISO date strings
+    # (e.g. '2026-07-01' or '2026-07-01T00:00:00Z'). Timestamps in the DB are
+    # stored as ISO strings, so we can use straightforward string comparison.
+    match_stage = {}
+    if start:
+        match_stage.setdefault("timestamp", {})["$gte"] = start
+    if end:
+        # If end is a bare date, extend to end-of-day (inclusive)
+        end_val = end
+        if len(end) == 10:  # 'YYYY-MM-DD'
+            end_val = end + "T23:59:59.999999+00:00"
+        match_stage.setdefault("timestamp", {})["$lte"] = end_val
+
+    pipeline = []
+    if match_stage:
+        pipeline.append({"$match": match_stage})
+    pipeline.append({"$group": {"_id": "$type", "count": {"$sum": 1}}})
+
     cursor = db.events.aggregate(pipeline)
     counts = {row["_id"]: row["count"] async for row in cursor}
 
@@ -123,13 +145,24 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
     def pct(num, den):
         return round((num / den) * 100, 1) if den else 0.0
 
-    # Recent 50 events + timestamps for first/last
-    recent_cursor = db.events.find({}, {"_id": 0}).sort("timestamp", -1).limit(50)
+    # Recent 50 events matching the same filter
+    recent_query = {}
+    if match_stage:
+        recent_query = match_stage
+    recent_cursor = (
+        db.events.find(recent_query, {"_id": 0})
+        .sort("timestamp", -1)
+        .limit(50)
+    )
     recent = await recent_cursor.to_list(50)
 
-    # First and last event timestamps (across all events)
-    first_doc = await db.events.find_one({}, {"_id": 0, "timestamp": 1}, sort=[("timestamp", 1)])
-    last_doc = await db.events.find_one({}, {"_id": 0, "timestamp": 1}, sort=[("timestamp", -1)])
+    # First and last event timestamps (respect the filter for consistency)
+    first_doc = await db.events.find_one(
+        recent_query, {"_id": 0, "timestamp": 1}, sort=[("timestamp", 1)]
+    )
+    last_doc = await db.events.find_one(
+        recent_query, {"_id": 0, "timestamp": 1}, sort=[("timestamp", -1)]
+    )
     first_ts = first_doc.get("timestamp") if first_doc else None
     last_ts = last_doc.get("timestamp") if last_doc else None
 
@@ -160,6 +193,8 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
             "first_event": first_ts,
             "last_event": last_ts,
             "server_now": datetime.now(timezone.utc).isoformat(),
+            "filter_start": start,
+            "filter_end": end,
         },
         "recent_events": recent,
     }

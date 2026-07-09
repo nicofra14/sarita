@@ -209,3 +209,109 @@ def test_stats_whatsapp_delta_after_event(session):
     assert after_wa == before_wa + 1, f"whatsapp totals did not increment: {before_wa}->{after_wa}"
     assert "passed_to_whatsapp_pct" in after["conversion"]
     assert isinstance(after["conversion"]["passed_to_whatsapp_pct"], (int, float))
+
+
+# ---- Date range filter tests (iteration 10) ----
+
+def test_stats_filter_out_of_range_returns_zero_clicks(session):
+    """Filter with a range known to have zero events (2020) returns zero click totals."""
+    resp = requests.get(
+        f"{API}/stats",
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+        params={"start": "2020-01-01", "end": "2020-12-31"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    for k in ("cta_onlyfans_click", "cta_tips_click", "cta_telegram_click", "cta_whatsapp_click"):
+        assert data["totals"][k] == 0, f"Expected 0 for {k} in 2020 range, got {data['totals'][k]}"
+    # range.filter_start / filter_end reflect the request
+    r = data["range"]
+    assert r["filter_start"] == "2020-01-01"
+    assert r["filter_end"] == "2020-12-31"
+    # no events in that range => first/last should be None
+    assert r["first_event"] is None
+    assert r["last_event"] is None
+
+
+def test_stats_no_filter_returns_null_filter_fields(session):
+    """/api/stats without filters returns filter_start=None, filter_end=None but populated totals."""
+    resp = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN})
+    assert resp.status_code == 200
+    data = resp.json()
+    r = data["range"]
+    assert r["filter_start"] is None
+    assert r["filter_end"] is None
+
+
+def test_stats_filter_start_only(session):
+    """Passing only `start` filters events >= start. Using far-future start yields zero counts."""
+    resp = requests.get(
+        f"{API}/stats",
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+        params={"start": "2099-01-01"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    for k in ("cta_onlyfans_click", "cta_tips_click", "cta_telegram_click", "cta_whatsapp_click"):
+        assert data["totals"][k] == 0
+    assert data["range"]["filter_start"] == "2099-01-01"
+    assert data["range"]["filter_end"] is None
+
+
+def test_stats_filter_end_only_extends_to_end_of_day(session):
+    """Passing only `end` (bare YYYY-MM-DD) filters events <= end (extended to 23:59:59)."""
+    # Post an onlyfans click NOW - it should be included when end = today
+    from datetime import datetime as _dt, timezone as _tz
+    today = _dt.now(_tz.utc).strftime("%Y-%m-%d")
+    r = session.post(f"{API}/events", json={"type": "cta_onlyfans_click", "session_id": "TEST_end_only"})
+    assert r.status_code == 200
+
+    resp = requests.get(
+        f"{API}/stats",
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+        params={"end": today},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    # There must be at least one onlyfans click included
+    assert data["totals"]["cta_onlyfans_click"] >= 1
+    assert data["range"]["filter_start"] is None
+    assert data["range"]["filter_end"] == today
+
+
+def test_stats_filter_today_range_includes_new_event(session):
+    """Post a fresh click, then filter with start=end=today: the just-inserted click is in totals."""
+    from datetime import datetime as _dt, timezone as _tz
+    today = _dt.now(_tz.utc).strftime("%Y-%m-%d")
+
+    before = requests.get(
+        f"{API}/stats",
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+        params={"start": today, "end": today},
+    ).json()
+    before_tg = before["totals"]["cta_telegram_click"]
+
+    r = session.post(f"{API}/events", json={"type": "cta_telegram_click", "session_id": "TEST_today_range"})
+    assert r.status_code == 200
+
+    after = requests.get(
+        f"{API}/stats",
+        headers={"X-Admin-Token": ADMIN_TOKEN},
+        params={"start": today, "end": today},
+    ).json()
+    after_tg = after["totals"]["cta_telegram_click"]
+    assert after_tg == before_tg + 1, (
+        f"telegram in today-range did not increment: {before_tg}->{after_tg}"
+    )
+    assert after["range"]["filter_start"] == today
+    assert after["range"]["filter_end"] == today
+
+
+def test_stats_invalid_token_ignored_regardless_of_filters(session):
+    """Invalid ADMIN_TOKEN still returns 401 even when start/end are supplied."""
+    resp = requests.get(
+        f"{API}/stats",
+        headers={"X-Admin-Token": "wrong-token"},
+        params={"start": "2020-01-01", "end": "2020-12-31"},
+    )
+    assert resp.status_code == 401
