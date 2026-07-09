@@ -138,7 +138,7 @@ const StatsPage = () => {
           </p>
         </header>
 
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+        <section className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-10">
           <Metric
             icon={Eye}
             label="Vistas"
@@ -147,7 +147,13 @@ const StatsPage = () => {
           />
           <Metric
             icon={Lock}
-            label="Validaciones"
+            label="Matemática ok"
+            value={t.math_passed}
+            testid="metric-math"
+          />
+          <Metric
+            icon={Lock}
+            label="+18 confirmado"
             value={t.gate_passed}
             testid="metric-passed"
           />
@@ -172,19 +178,28 @@ const StatsPage = () => {
               Conversión
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
             <div>
               <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                Visitas → Validadas
+                Vistas → Matemática
               </p>
               <p className="font-serif-luxe text-3xl text-white">
-                {c.views_to_passed_pct}
+                {c.views_to_math_pct}
                 <span className="text-[#EED6D3] text-xl">%</span>
               </p>
             </div>
             <div>
               <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                Validadas → OnlyFans
+                Matemática → +18
+              </p>
+              <p className="font-serif-luxe text-3xl text-white">
+                {c.math_to_confirmed_pct}
+                <span className="text-[#EED6D3] text-xl">%</span>
+              </p>
+            </div>
+            <div>
+              <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
+                +18 → OnlyFans
               </p>
               <p className="font-serif-luxe text-3xl text-white">
                 {c.passed_to_onlyfans_pct}
@@ -193,7 +208,7 @@ const StatsPage = () => {
             </div>
             <div>
               <p className="font-body-clean text-[10px] tracking-[0.3em] uppercase text-white/40 mb-2">
-                Validadas → Propinas
+                +18 → Propinas
               </p>
               <p className="font-serif-luxe text-3xl text-white">
                 {c.passed_to_tips_pct}

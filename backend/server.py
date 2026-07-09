@@ -43,6 +43,7 @@ class StatusCheckCreate(BaseModel):
 
 ALLOWED_EVENT_TYPES = {
     "page_view",
+    "math_passed",
     "gate_passed",
     "gate_failed",
     "cta_onlyfans_click",
@@ -109,6 +110,7 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
     counts = {row["_id"]: row["count"] async for row in cursor}
 
     page_views = counts.get("page_view", 0)
+    math_passed = counts.get("math_passed", 0)
     gate_passed = counts.get("gate_passed", 0)
     gate_failed = counts.get("gate_failed", 0)
     onlyfans = counts.get("cta_onlyfans_click", 0)
@@ -124,12 +126,15 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
     return {
         "totals": {
             "page_views": page_views,
+            "math_passed": math_passed,
             "gate_passed": gate_passed,
             "gate_failed": gate_failed,
             "cta_onlyfans_click": onlyfans,
             "cta_tips_click": tips,
         },
         "conversion": {
+            "views_to_math_pct": pct(math_passed, page_views),
+            "math_to_confirmed_pct": pct(gate_passed, math_passed),
             "views_to_passed_pct": pct(gate_passed, page_views),
             "passed_to_onlyfans_pct": pct(onlyfans, gate_passed),
             "passed_to_tips_pct": pct(tips, gate_passed),

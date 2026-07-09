@@ -10,6 +10,7 @@ ADMIN_TOKEN = "secret-stats-2026"
 
 VALID_EVENT_TYPES = [
     "page_view",
+    "math_passed",
     "gate_passed",
     "gate_failed",
     "cta_onlyfans_click",
@@ -71,10 +72,10 @@ def test_stats_with_header_token_returns_200(session):
     data = resp.json()
     # Structure checks
     assert set(["totals", "conversion", "recent_events"]).issubset(data.keys())
-    for k in ["page_views", "gate_passed", "gate_failed", "cta_onlyfans_click", "cta_tips_click"]:
+    for k in ["page_views", "math_passed", "gate_passed", "gate_failed", "cta_onlyfans_click", "cta_tips_click"]:
         assert k in data["totals"]
         assert isinstance(data["totals"][k], int)
-    for k in ["views_to_passed_pct", "passed_to_onlyfans_pct", "passed_to_tips_pct", "onlyfans_vs_tips_ratio"]:
+    for k in ["views_to_math_pct", "math_to_confirmed_pct", "views_to_passed_pct", "passed_to_onlyfans_pct", "passed_to_tips_pct", "onlyfans_vs_tips_ratio"]:
         assert k in data["conversion"]
     assert isinstance(data["recent_events"], list)
     assert len(data["recent_events"]) <= 20
@@ -98,6 +99,22 @@ def test_stats_page_views_delta_after_event(session):
     after = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
     after_pv = after["totals"]["page_views"]
     assert after_pv == before_pv + 1, f"Expected page_views to increment by 1: before={before_pv}, after={after_pv}"
+
+
+def test_stats_math_passed_delta_after_event(session):
+    """Post a math_passed event and verify counter increments and new conversion pct is present."""
+    before = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    before_mp = before["totals"]["math_passed"]
+
+    r = session.post(f"{API}/events", json={"type": "math_passed", "session_id": "TEST_math_delta"})
+    assert r.status_code == 200
+
+    after = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN}).json()
+    after_mp = after["totals"]["math_passed"]
+    assert after_mp == before_mp + 1
+    # New conversion fields must exist and be numeric
+    assert isinstance(after["conversion"]["views_to_math_pct"], (int, float))
+    assert isinstance(after["conversion"]["math_to_confirmed_pct"], (int, float))
 
 
 def test_stats_recent_events_reflect_latest(session):
