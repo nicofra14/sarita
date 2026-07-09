@@ -81,7 +81,7 @@ const Carousel = ({ photos, interval = 4500 }) => {
   return (
     <div
       data-testid="preview-carousel"
-      className="relative w-full mx-auto aspect-[4/5] sm:aspect-[3/4] max-w-[420px] sm:max-w-[460px] rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_-20px_rgba(74,14,23,0.6)] bg-black"
+      className="relative w-full mx-auto aspect-[4/5] sm:aspect-[3/4] max-w-[200px] sm:max-w-[230px] rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_-20px_rgba(74,14,23,0.6)] bg-black"
       onMouseEnter={() => (hoverRef.current = true)}
       onMouseLeave={() => (hoverRef.current = false)}
     >
@@ -214,26 +214,26 @@ const HeroLanding = () => {
       </header>
 
       {/* Center title */}
-      <section className="relative z-10 px-6 sm:px-10 mt-8 sm:mt-14 max-w-2xl mx-auto text-center">
+      <section className="relative z-10 px-6 sm:px-10 mt-6 sm:mt-10 max-w-2xl mx-auto text-center">
         <p
           data-testid="hero-eyebrow"
-          className="font-body-clean text-[10px] sm:text-[11px] tracking-[0.55em] uppercase text-[#EED6D3]/80 mb-5 fade-in-slow"
+          className="font-body-clean text-[10px] sm:text-[11px] tracking-[0.55em] uppercase text-[#EED6D3]/80 mb-3 sm:mb-5 fade-in-slow"
         >
           Bienvenido a mi rincón íntimo
         </p>
         <h1
           data-testid="hero-title"
-          className="font-serif-luxe text-white text-5xl sm:text-7xl leading-[0.95] tracking-[0.05em] fade-in-slower"
+          className="font-serif-luxe text-white text-4xl sm:text-6xl leading-[0.95] tracking-[0.05em] fade-in-slower"
         >
           <span className="italic text-[#EED6D3]">Mi</span> lado
           <br /> más <span className="italic">salvaje</span>
         </h1>
-        <div className="my-6 flex items-center justify-center">
+        <div className="my-4 sm:my-5 flex items-center justify-center">
           <div className="rose-divider" />
         </div>
         <p
           data-testid="hero-tagline"
-          className="font-serif-luxe italic text-white/70 text-base sm:text-lg max-w-md mx-auto"
+          className="font-serif-luxe italic text-white/70 text-sm sm:text-base max-w-md mx-auto"
         >
           Fotografías, vídeos y conversaciones sin filtro.
           <br className="hidden sm:block" /> Solo aquí. Solo para ti.
@@ -244,8 +244,8 @@ const HeroLanding = () => {
       <div className="flex-1" />
 
       {/* Bottom preview + CTA */}
-      <div className="relative z-10 px-6 sm:px-10 pb-8 sm:pb-12">
-        <div className="mx-auto max-w-xl flex flex-col gap-6 fade-in-slower">
+      <div className="relative z-10 px-6 sm:px-10 pb-5 sm:pb-8">
+        <div className="mx-auto max-w-xl flex flex-col gap-4 fade-in-slower">
           <Carousel photos={CAROUSEL_PHOTOS} />
 
           <div className="flex flex-col gap-3">
