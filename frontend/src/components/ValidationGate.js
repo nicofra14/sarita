@@ -26,13 +26,12 @@ const AGE_GATE_BG =
 // ---------- Confirm slider ----------
 const ConfirmSlider = ({ onConfirmed }) => {
   const trackRef = useRef(null);
+  const posRef = useRef(0);
   const [pos, setPos] = useState(0); // 0..1
   const [dragging, setDragging] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
-  const startXRef = useRef(0);
-  const startPosRef = useRef(0);
 
-  const setFromClientX = useCallback((clientX) => {
+  const updatePos = useCallback((clientX) => {
     const el = trackRef.current;
     if (!el) return 0;
     const rect = el.getBoundingClientRect();
@@ -40,36 +39,50 @@ const ConfirmSlider = ({ onConfirmed }) => {
     const usable = Math.max(1, rect.width - knobSize);
     const raw = (clientX - rect.left - knobSize / 2) / usable;
     const clamped = Math.min(1, Math.max(0, raw));
+    posRef.current = clamped;
     setPos(clamped);
     return clamped;
   }, []);
 
   const handlePointerDown = (e) => {
     if (confirmed) return;
+    // Prevent the browser from claiming this as a scroll gesture on mobile
+    e.preventDefault();
     setDragging(true);
-    startXRef.current = e.clientX;
-    startPosRef.current = pos;
-    e.target.setPointerCapture?.(e.pointerId);
-    setFromClientX(e.clientX);
+    updatePos(e.clientX);
   };
 
-  const handlePointerMove = (e) => {
-    if (!dragging || confirmed) return;
-    setFromClientX(e.clientX);
-  };
+  // Attach window listeners while dragging — robust for mobile where the
+  // pointer can leave the track element mid-drag.
+  useEffect(() => {
+    if (!dragging) return undefined;
 
-  const handlePointerUp = () => {
-    if (!dragging || confirmed) return;
-    setDragging(false);
-    if (pos >= 0.92) {
-      setPos(1);
-      setConfirmed(true);
-      onConfirmed?.();
-    } else {
-      // Snap back
-      setPos(0);
-    }
-  };
+    const handleMove = (e) => {
+      e.preventDefault();
+      updatePos(e.clientX);
+    };
+    const handleUp = () => {
+      setDragging(false);
+      if (posRef.current >= 0.92) {
+        posRef.current = 1;
+        setPos(1);
+        setConfirmed(true);
+        onConfirmed?.();
+      } else {
+        posRef.current = 0;
+        setPos(0);
+      }
+    };
+
+    window.addEventListener("pointermove", handleMove, { passive: false });
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+    return () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+    };
+  }, [dragging, onConfirmed, updatePos]);
 
   return (
     <div className="w-full flex flex-col items-center gap-4 select-none">
@@ -77,13 +90,11 @@ const ConfirmSlider = ({ onConfirmed }) => {
         ref={trackRef}
         data-testid="age-slider-track"
         className="relative w-full h-14 rounded-full border border-white/15 bg-white/[0.03] overflow-hidden"
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={() => dragging && handlePointerUp()}
+        style={{ touchAction: "none" }}
       >
         {/* Filled progress */}
         <div
-          className="absolute inset-y-0 left-0 rounded-full"
+          className="absolute inset-y-0 left-0 rounded-full pointer-events-none"
           style={{
             width: `calc(${pos * 100}% + ${(1 - pos) * 48}px)`,
             background:
@@ -119,6 +130,7 @@ const ConfirmSlider = ({ onConfirmed }) => {
             background: "#EED6D3",
             boxShadow: "0 10px 30px -10px rgba(238,214,211,0.5)",
             transition: dragging ? "none" : "left 300ms cubic-bezier(.2,.9,.3,1)",
+            touchAction: "none",
           }}
         >
           <ChevronsRight

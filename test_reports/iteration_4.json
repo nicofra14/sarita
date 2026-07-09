@@ -1,0 +1,33 @@
+{
+  "summary": "Iteration 4 verified the mobile drag bug fix for the +18 confirmation slider (ConfirmSlider) in ValidationGate. Simulated real touch pointer events (pointerType='touch') on 390x844 viewport and confirmed the knob now drags to completion and triggers transition to hero-landing. Partial mobile drag snaps back correctly. Desktop mouse drag regression still passes. Zero console errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ConfirmSlider fix is solid: window-level pointermove/pointerup/pointercancel listeners bound only while dragging=true, correct cleanup on effect teardown, posRef read on pointerup for the 0.92 threshold (avoids stale-closure of pos state). touchAction:'none' applied on BOTH track and knob (needed so iOS Safari doesn't hijack the vertical/scroll gesture). preventDefault on pointerdown/pointermove with passive:false is correct.",
+    "Threshold behaviour unchanged (>=0.92 confirms, <0.92 snaps back to 0) — matches spec.",
+    "No JS console errors during the entire mobile+desktop flow.",
+    "Minor: knob is a <button>, but with touchAction:'none' inline. Some Android browsers require touch-action on the parent (track) too — which is already set. Good.",
+    "Minor: pointerId isn't captured with setPointerCapture. Not needed here because window-level listeners handle pointer movement outside the knob. This is actually the cleaner approach."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only test)", "frontend": "100% (3/3 slider scenarios)"},
+  "test_credentials": "n/a",
+  "seed_data_creation": "None — one page_view + math_passed + gate_passed event fired per full run into db.events (untagged, but harmless).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Mobile drag on age-slider is verified working via synthesized PointerEvent(pointerType='touch') dispatched on the knob element with bubbles:true, isPrimary:true, pressure:0.5. Sequence: pointerdown on knob (start_x, start_y) -> N stepped pointermove events -> pointerup. The fix relies on window-level move/up listeners bound in useEffect while dragging=true, so events dispatched on ANY element (knob or window) reach the handler. Partial drag (~50%) correctly snaps back — knob returns to left edge (verified x=70 == track_left+5). Full drag past track right edge triggers gate_passed + 700ms fade to hero-landing (data-testid). Desktop mouse drag via page.mouse.move+down+up also still works (regression pass).",
+  "verified_behaviors": [
+    "PASS [MOBILE 390x844, pointerType=touch]: Math step solved -> age-step -> partial drag (~50% of usable width) + release => knob snaps back to left (x=70, track_left+5), stays on age-step, no hero-landing.",
+    "PASS [MOBILE 390x844, pointerType=touch]: Full drag from knob start to (track_right - 5px) via 20 stepped pointermove events => transitions to data-testid='hero-landing' within 700ms fade.",
+    "PASS [DESKTOP 1920x1080, mouse]: Regression — page.mouse drag across the slider still transitions to hero-landing.",
+    "PASS: touch-action:'none' present inline on both track and knob (code review + no observed page scroll during mobile drag).",
+    "PASS: Zero JS console errors, zero pageerror events during either flow."
+  ],
+  "rca of the issue": "Original bug: on mobile, the ConfirmSlider's onPointerMove was attached directly on the knob button. As soon as the touch pointer moved outside the knob's hit area (which happens almost immediately since the knob is only 48px wide and the drag distance is ~210px), the browser did not deliver further pointermove events to that element. Additionally, without touch-action:none, iOS/Android would classify the gesture as a vertical scroll attempt and pre-empt further pointer events. Fix (verified working): (1) attach pointermove/pointerup/pointercancel on window while dragging=true via useEffect, so movement anywhere on the page keeps updating the knob; (2) touchAction:'none' on both track and knob to prevent the browser scroll-hijack; (3) posRef holds the latest clamped position and is read on pointerup (avoids stale React state at the moment of release); (4) preventDefault on pointerdown/pointermove with passive:false ensures the browser doesn't intercept."
+}
