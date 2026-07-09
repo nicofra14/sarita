@@ -1,0 +1,96 @@
+{
+  "theme": "dark",
+  "project_context": {
+    "description": "High-end, elegant, mysterious landing page for a sensual/feminine OnlyFans creator.",
+    "primary_language": "es"
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Cormorant Garamond, Playfair Display",
+      "strategy": "Archetype 5: Luxury. Deep, elegant serifs. Extremely light font-weights (font-light or font-thin) and wide tracking (tracking-widest) for a cinematic, feminine, and mysterious vibe.",
+      "sizes": "H1: text-5xl sm:text-7xl tracking-widest leading-none, H2: text-2xl tracking-[0.2em] uppercase text-white/70"
+    },
+    "body": {
+      "font_family": "Outfit, Manrope",
+      "strategy": "Clean, highly legible geometric sans-serif for inputs, small text, and button labels to contrast the elegant serifs."
+    }
+  },
+  "colors": {
+    "background": "Deep Obsidian (#0A0A0A) mixed with Dark Wine (#240b13) or Midnight Violet. Never pure black without texture.",
+    "surface": "Glassmorphism for the age gate card and main action areas: bg-black/40 backdrop-blur-2xl border border-white/10.",
+    "primary_accent": "Champagne Pink / Soft Rose (#EED6D3) for primary buttons and text emphasis.",
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A19B9A"
+    }
+  },
+  "visual_enhancers": {
+    "textures": "Heavy use of noise overlay (mix-blend-overlay with an SVG grain pattern) to simulate velvet/silk textures and remove digital flatness.",
+    "gradients": "Subtle, very soft radial gradients (from-rose-900/20 to-transparent) in the background to create 'spotlights'. No harsh neon gradients.",
+    "borders": "1px solid border-white/10 to separate glass surfaces without making them look like rigid boxes."
+  },
+  "layouts": {
+    "strategy": "Mobile-first, full-screen takeover.",
+    "spacing": "Generous spacing. p-8 or p-12 inside cards. gap-8 for form elements to let them breathe.",
+    "age_gate_screen": "Full screen (min-h-screen w-full). Centered glassmorphism card. Blurred aesthetic background image under a black/60 overlay.",
+    "main_screen": "Single screen layout. Large evocative hero image dominating the view with a bottom-to-top dark gradient overlay (bg-gradient-to-t from-black via-black/80 to-transparent) so text and buttons at the bottom are 100% legible.",
+    "alignment": "Center-aligned for luxury branding and poetic feel."
+  },
+  "components": [
+    {
+      "name": "ValidationGate",
+      "path": "frontend/src/components/ValidationGate.js",
+      "instructions": "Full screen overlay. State for random math operation (e.g., 7 + 4 = ?). The question text should say 'Para confirmar que eres mayor de edad, resuelve: [X] + [Y]'. Input field must be elegant: bottom-border only, bg-transparent, text-center text-4xl font-serif focus:ring-0 focus:border-rose-400. On wrong answer, trigger a shake animation and generate new numbers. On success, fade out. Provide data-testid='math-input' and data-testid='math-submit'."
+    },
+    {
+      "name": "HeroLanding",
+      "path": "frontend/src/components/HeroLanding.js",
+      "instructions": "Main landing content. Huge elegant typography for the enigmatic alias (e.g., 'E L I X I R' or 'S E C R E T S'). Tagline: 'Contenido Exclusivo +18'. Two CTAs stacked on mobile, side-by-side on desktop. Primary CTA: 'Desbloquear Contenido' (solid Champagne Pink background, dark text). Secondary CTA: 'Apoyar / Propinas' (glassmorphism/outline, white text). Provide data-testid='primary-cta' and data-testid='secondary-cta'."
+    }
+  ],
+  "motion": {
+    "transitions": "Slow, sensual fades (duration-700 or duration-1000, ease-in-out).",
+    "interactions": "Hover states on buttons should increase backdrop-blur and slightly scale up (scale-105). Inputs should have a smooth border-color transition."
+  },
+  "accessibility": {
+    "contrast": "Ensure text over images has dark overlays (minimum bg-black/50). Input fields must have clear focus indicators.",
+    "aria": "Use data-testid for all interactive elements. Add aria-labels to icons if any are used."
+  },
+  "media": {
+    "image_urls": {
+      "age_gate_background": {
+        "url": "https://images.unsplash.com/photo-1648330578222-13ca65367087?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxhZXN0aGV0aWMlMjBmZW1pbmluZSUyMHBvcnRyYWl0JTIwc2hhZG93fGVufDB8fHx8MTc4MzU5OTcxNXww&ixlib=rb-4.1.0&q=85",
+        "category": "background",
+        "description": "Aesthetic feminine shadow in front of window. Use with heavy blur (backdrop-blur-3xl) and dark overlay (bg-black/70) for the validation screen."
+      },
+      "hero_model": {
+        "url": "https://images.unsplash.com/photo-1515138692129-197a2c608cfd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwyfHxzZW5zdWFsJTIwd29tYW4lMjBzaWxob3VldHRlJTIwZGFya3xlbnwwfHx8fDE3ODM1OTk3MTV8MA&ixlib=rb-4.1.0&q=85",
+        "category": "hero",
+        "description": "Sensual woman's face on dark background. Set as a full-screen fixed background object with absolute positioning and cover sizing, masked by a gradient to pure black at the bottom where the CTAs live."
+      }
+    }
+  },
+  "instructions_to_main_agent": [
+    "Build a React single page application using Tailwind CSS. Use .js extensions.",
+    "Implement the math CAPTCHA logic in App.js or a parent component: generate two random numbers (1-10) and an operator (+, -, *). Require the user to solve it before setting an 'isVerified' state to true.",
+    "If the answer is incorrect, show a red subtle warning (e.g., 'Respuesta incorrecta, intenta de nuevo'), clear the input, and generate a NEW math question.",
+    "Once 'isVerified' is true, unmount the ValidationGate and mount the HeroLanding with a smooth CSS fade-in transition.",
+    "All interactive elements MUST include a data-testid attribute.",
+    "The primary CTA opens a placeholder +18 link ('#onlyfans'). The secondary CTA opens a placeholder monetization link ('#tips').",
+    "Ensure UI is strictly mobile-first. The landing page should look like a sleek native app on mobile screens, utilizing h-dvh (dynamic viewport height) to prevent clipping.",
+    "Do NOT use a generic app centered container with text-align center globally. Maintain full width flex/grid structures."
+  ],
+  "GENERAL UI UX DESIGN GUIDELINES": [
+    "Do not make generic centered layouts with simplistic gradients.",
+    "Create depth through layered design elements. Use glass-morphism effects with backdrop filters (12-24px blur) and 1px semi-transparent borders.",
+    "NEVER apply universal transition (transition: all). Target specific properties like opacity, transform, and colors.",
+    "Use modern pill-shaped (rounded-full) or sharp minimalist buttons, not default rounded-md bootstrap-looking buttons.",
+    "Every interaction needs micro-animations (e.g., active:scale-95 on buttons).",
+    "NEVER use emoji characters for icons. Use standard SVG icons.",
+    "Ensure heavy contrast for text overlaid on images using bg-black/60 minimum or bg-gradient-to-t from-black to-transparent.",
+    "Do not use transparent dropdowns or unreadable input backgrounds. Forms must be clear but elegant.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Ensure hover states text colors are explicitly defined, not just inherited."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": "Follow 'GENERAL UI UX DESIGN GUIDELINES' strictly. Implement components in pure Tailwind + React. Ensure smooth mounting/unmounting transitions between the Validation Gate and Main Content."
+}
