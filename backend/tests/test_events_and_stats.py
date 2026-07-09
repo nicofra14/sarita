@@ -95,7 +95,44 @@ def test_stats_with_header_token_returns_200(session):
         f"Missing conversion keys: {expected_conversion_keys - set(data['conversion'].keys())}"
     )
     assert isinstance(data["recent_events"], list)
-    assert len(data["recent_events"]) <= 20
+    assert len(data["recent_events"]) <= 50
+
+
+def test_stats_range_object_present(session):
+    """/api/stats must include a 'range' object with first_event, last_event, server_now (ISO strings)."""
+    # Ensure at least one event exists so first/last are populated
+    session.post(f"{API}/events", json={"type": "page_view", "session_id": "TEST_range_seed"})
+    resp = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "range" in data, "Response missing 'range' key"
+    r = data["range"]
+    assert set(["first_event", "last_event", "server_now"]).issubset(set(r.keys()))
+    # server_now must always be a valid ISO string
+    assert isinstance(r["server_now"], str) and len(r["server_now"]) > 0
+    # Basic ISO 8601 sanity: contains 'T' and either '+' or 'Z' or offset — datetime.fromisoformat will accept it
+    from datetime import datetime as _dt
+    _dt.fromisoformat(r["server_now"].replace("Z", "+00:00"))
+    # first_event and last_event should also be ISO strings when events exist
+    assert r["first_event"] is not None
+    assert r["last_event"] is not None
+    _dt.fromisoformat(r["first_event"].replace("Z", "+00:00"))
+    _dt.fromisoformat(r["last_event"].replace("Z", "+00:00"))
+    # last_event should be >= first_event
+    assert r["last_event"] >= r["first_event"]
+
+
+def test_stats_recent_events_limit_50(session):
+    """recent_events list must return up to 50 items (was 20 previously)."""
+    resp = requests.get(f"{API}/stats", headers={"X-Admin-Token": ADMIN_TOKEN})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert isinstance(data["recent_events"], list)
+    assert len(data["recent_events"]) <= 50
+    # Each event should have type + timestamp
+    for ev in data["recent_events"]:
+        assert "type" in ev
+        assert "timestamp" in ev
 
 
 def test_stats_with_query_token_returns_200(session):

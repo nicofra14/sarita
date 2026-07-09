@@ -1,0 +1,33 @@
+{
+  "summary": "Iteration 9 validates the 3 bug fixes for OnlyFans CTA popup-block, WhatsApp/Telegram icon glyphs, and stats dashboard 'real data' timestamps. ALL checks PASS. Backend: 21/21 pytest (added 2 new tests: test_stats_range_object_present verifies keys first_event/last_event/server_now are valid ISO strings and last>=first; test_stats_recent_events_limit_50 verifies recent_events cap is now 50 not 20). Frontend: full ValidationGate flow (math -> age-slider drag) reaches hero-landing. Element-tag audit via page.evaluate confirms exactly the spec: primary-cta = <A> href='https://onlyfans.com/saramoranf' target='_blank' rel='noopener noreferrer' (was <button>, now cannot be popup-blocked); secondary-cta = <BUTTON> (placeholder #tips unchanged); social-telegram = <BUTTON> (placeholder #telegram unchanged); social-whatsapp = <A> href='https://wa.me/573219443071' target='_blank' rel='noopener noreferrer'. Icon path audit: social-telegram SVG contains single <path fill='currentColor'> starting with 'M11.944 0A12 12 0 000 12a12 12 0 0012 12' (official Simple Icons Telegram); social-whatsapp SVG contains single <path fill='currentColor'> starting with 'M17.472 14.382c-.297-.149-1.758-.867-2.0' (official Simple Icons WhatsApp). Both icons render with visible bounding box (146x42 pill). Stats dashboard: range-section present; range-first/range-last/range-now tiles each render absolute date (dd/mm/yyyy, HH:MM:SS es-ES) AND relative time (e.g. 'hace 3 h', 'hace 28s', 'actualizado hace 0s'); recent events count = 50 with per-row absolute+relative timestamps confirmed on recent-event-0. Refresh regression: metric-views went 179 -> 180 (+1) after POST /api/events + click refresh-stats. Zero page errors, zero console errors during the full flow.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_events_and_stats.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "HeroLanding.js isPlaceholder(url) helper (url starts with '#') cleanly gates <a> vs <button>. This is the correct fix for browser popup-blockers: synchronous native anchor navigation with target='_blank' + rel='noopener noreferrer' cannot be blocked (unlike async window.open in an onClick handler). Well done.",
+    "Both TelegramIcon and WhatsAppIcon components use viewBox='0 0 24 24' with fill='currentColor' and the single official Simple Icons path. This inherits the champagne pink color (#EED6D3) from btn-social-luxe naturally, keeping the monochrome palette. Recognizable at a glance.",
+    "server.py /api/stats now issues TWO extra find_one queries (sort ascending + descending on 'timestamp') plus datetime.now(). Cheap at current scale but consider adding an index on 'timestamp' if the events collection grows large (>100k docs) to keep the sort O(log n). Not urgent.",
+    "StatsPage.js relativeTime() handles 0s..99d ranges correctly; formatFull() uses es-ES locale consistently. The 'data.range?.*' optional chaining keeps the dashboard safe if the backend ever returns a stats response without the new 'range' block (backward-compat safety net)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_events_and_stats.py (added test_stats_range_object_present and test_stats_recent_events_limit_50, updated existing limit assertion 20 -> 50)"
+  ],
+  "success_rate": {
+    "backend": "100% (21/21 pytest)",
+    "frontend": "100% — CTA element-tag audit PASS (primary+whatsapp are <a>, secondary+telegram are <button>), icon path glyph PASS (both start with official Simple Icons paths, fill=currentColor), stats range-section PASS (3 tiles with absolute+relative), 50 recent events with per-row absolute+relative PASS, refresh +1 regression PASS, zero console/page errors"
+  },
+  "test_credentials": "ADMIN_TOKEN='SaritaMoraOnlyfans2006#' (auto-loaded via ?token=SaritaMoraOnlyfans2006%23)",
+  "seed_data_creation": "TEST_iter9_refresh (1 page_view via browser fetch) + TEST_range_seed (1 page_view) + ~9 events from pytest deltas. All prefixed TEST_ where the fixture allowed. Harmless — collection already had 179+ views.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The ValidationGate two-step flow is: (1) math-question (parse regex 'A [+-] B', fill math-input, click math-submit); (2) drag knob at [data-testid=age-slider-knob] from left to right across the [data-testid=age-slider-track] using page.mouse.down/move/up in ~20 steps. There is NO explicit gate-submit button — completing the drag directly reveals [data-testid=hero-landing]. When testing the OnlyFans/WhatsApp CTAs, DO NOT click them (real external URLs); use page.evaluate to read tagName/href/target/rel attributes and svg path d-string. The stats page auto-loads with ?token=SaritaMoraOnlyfans2006%23 (URL-encoded '#'). Range block keys returned by /api/stats: first_event, last_event, server_now (all ISO 8601 UTC strings; first/last are null iff events collection is empty). Icons: TelegramIcon path d starts 'M11.944 0A12 12 0 000 12'; WhatsAppIcon path d starts 'M17.472 14.382c-.297-.149'; both fill='currentColor'.",
+  "rca of the issue": "N/A — this iteration validates 3 already-applied fixes, all of which are correct and complete. (1) Popup-block bug root cause: browsers block window.open() called from async event handlers (Promise/setTimeout chains); the fix converts to native <a target='_blank'> which is a synchronous user-gesture navigation and bypasses popup blockers entirely. (2) WhatsApp icon bug root cause: the previous hand-drawn stroke-based SVG did not resemble WhatsApp's phone-in-speech-bubble logo; the fix replaces with the official Simple Icons single filled path. (3) Stats 'real data' feedback: the previous dashboard only showed aggregate counts with no temporal anchor; the fix surfaces the collection's temporal range (first/last event) alongside server_now so operators can immediately gauge freshness and coverage, plus per-row absolute+relative timestamps on all 50 recent events."
+}

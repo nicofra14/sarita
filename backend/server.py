@@ -123,9 +123,15 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
     def pct(num, den):
         return round((num / den) * 100, 1) if den else 0.0
 
-    # Recent 20 events
-    recent_cursor = db.events.find({}, {"_id": 0}).sort("timestamp", -1).limit(20)
-    recent = await recent_cursor.to_list(20)
+    # Recent 50 events + timestamps for first/last
+    recent_cursor = db.events.find({}, {"_id": 0}).sort("timestamp", -1).limit(50)
+    recent = await recent_cursor.to_list(50)
+
+    # First and last event timestamps (across all events)
+    first_doc = await db.events.find_one({}, {"_id": 0, "timestamp": 1}, sort=[("timestamp", 1)])
+    last_doc = await db.events.find_one({}, {"_id": 0, "timestamp": 1}, sort=[("timestamp", -1)])
+    first_ts = first_doc.get("timestamp") if first_doc else None
+    last_ts = last_doc.get("timestamp") if last_doc else None
 
     return {
         "totals": {
@@ -149,6 +155,11 @@ async def get_stats(x_admin_token: Optional[str] = Header(default=None), token: 
             "onlyfans_vs_tips_ratio": (
                 round(onlyfans / tips, 2) if tips else (float(onlyfans) if onlyfans else 0.0)
             ),
+        },
+        "range": {
+            "first_event": first_ts,
+            "last_event": last_ts,
+            "server_now": datetime.now(timezone.utc).isoformat(),
         },
         "recent_events": recent,
     }

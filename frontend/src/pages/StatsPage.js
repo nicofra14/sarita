@@ -9,7 +9,34 @@ import {
   Heart,
   Send,
   MessageCircle,
+  Clock,
 } from "lucide-react";
+
+const relativeTime = (iso) => {
+  if (!iso) return "—";
+  const then = new Date(iso).getTime();
+  const now = Date.now();
+  const diffSec = Math.max(0, Math.floor((now - then) / 1000));
+  if (diffSec < 60) return `hace ${diffSec}s`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `hace ${diffMin} min`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return `hace ${diffH} h`;
+  const diffD = Math.floor(diffH / 24);
+  return `hace ${diffD} d`;
+};
+
+const formatFull = (iso) => {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+};
 
 const Metric = ({ icon: Icon, label, value, testid }) => (
   <div
@@ -146,7 +173,7 @@ const StatsPage = () => {
       className="min-h-dvh w-full spotlight-wine px-6 sm:px-10 py-12 noise-overlay relative"
     >
       <div className="relative z-10 max-w-5xl mx-auto">
-        <header className="mb-12 flex flex-col items-center gap-4">
+        <header className="mb-8 flex flex-col items-center gap-3">
           <div className="rose-divider" />
           <p className="font-body-clean text-[10px] tracking-[0.5em] uppercase text-white/60">
             Panel privado
@@ -158,6 +185,54 @@ const StatsPage = () => {
             Cómo se comportan tus visitantes en tiempo real.
           </p>
         </header>
+
+        {/* Rango de datos: primer evento, último evento, hora servidor */}
+        <section
+          data-testid="range-section"
+          className="glass-card p-6 mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+        >
+          <div className="flex items-center gap-3">
+            <Clock strokeWidth={1} className="w-4 h-4 text-[#EED6D3]" />
+            <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/60">
+              Datos reales · {data.recent_events.length} eventos recientes
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8">
+            <div data-testid="range-first">
+              <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
+                Primer evento
+              </p>
+              <p className="font-body-clean text-xs text-white/80 mt-1">
+                {formatFull(data.range?.first_event)}
+              </p>
+              <p className="font-body-clean text-[10px] text-[#EED6D3]/70 mt-0.5">
+                {relativeTime(data.range?.first_event)}
+              </p>
+            </div>
+            <div data-testid="range-last">
+              <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
+                Último evento
+              </p>
+              <p className="font-body-clean text-xs text-white/80 mt-1">
+                {formatFull(data.range?.last_event)}
+              </p>
+              <p className="font-body-clean text-[10px] text-[#EED6D3]/70 mt-0.5">
+                {relativeTime(data.range?.last_event)}
+              </p>
+            </div>
+            <div data-testid="range-now">
+              <p className="font-body-clean text-[9px] tracking-[0.3em] uppercase text-white/40">
+                Hora servidor
+              </p>
+              <p className="font-body-clean text-xs text-white/80 mt-1">
+                {formatFull(data.range?.server_now)}
+              </p>
+              <p className="font-body-clean text-[10px] text-[#EED6D3]/70 mt-0.5">
+                actualizado {relativeTime(data.range?.server_now)}
+              </p>
+            </div>
+          </div>
+        </section>
 
         <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 mb-10">
           <Metric
@@ -271,7 +346,7 @@ const StatsPage = () => {
 
         <section className="glass-card p-8 sm:p-10" data-testid="recent-section">
           <p className="font-body-clean text-[10px] tracking-[0.4em] uppercase text-white/70 mb-6">
-            Últimos eventos
+            Últimos {data.recent_events.length} eventos
           </p>
           {data.recent_events.length === 0 ? (
             <p className="font-serif-luxe italic text-white/40">
@@ -282,14 +357,20 @@ const StatsPage = () => {
               {data.recent_events.map((ev, i) => (
                 <li
                   key={i}
+                  data-testid={`recent-event-${i}`}
                   className="flex items-center justify-between gap-4 border-b border-white/5 pb-3 last:border-0"
                 >
                   <span className="font-body-clean text-xs tracking-[0.2em] uppercase text-white/80">
                     {ev.type.replace(/_/g, " ")}
                   </span>
-                  <span className="font-body-clean text-[10px] tracking-[0.15em] uppercase text-white/40">
-                    {new Date(ev.timestamp).toLocaleString("es-ES")}
-                  </span>
+                  <div className="text-right">
+                    <p className="font-body-clean text-[11px] text-white/70">
+                      {formatFull(ev.timestamp)}
+                    </p>
+                    <p className="font-body-clean text-[10px] text-[#EED6D3]/70">
+                      {relativeTime(ev.timestamp)}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
