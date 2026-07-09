@@ -32,10 +32,15 @@ const StatsPage = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Auto-load from ?token= in URL
+  // Auto-load from ?token= in URL — el ADMIN_TOKEN puede contener '#',
+  // que el navegador interpreta como inicio de fragmento. Concatenamos
+  // window.location.hash para reconstruir el token completo.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const t = params.get("token");
+    let t = params.get("token");
+    if (t !== null && window.location.hash) {
+      t = t + window.location.hash;
+    }
     if (t) {
       setToken(t);
       loadStats(t);
@@ -51,12 +56,14 @@ const StatsPage = () => {
       });
       setData(res.data);
     } catch (e) {
-      setError(
+      const message =
         e?.response?.status === 401
           ? "Token incorrecto."
-          : "No se pudieron cargar las estadísticas."
-      );
-      setData(null);
+          : "No se pudieron cargar las estadísticas.";
+      setError(message);
+      // Sólo volver al login si aún no había datos cargados (primer intento).
+      // Si ya hay dashboard visible, mantenerlo y mostrar el error en línea.
+      setData((prev) => (prev ? prev : null));
     } finally {
       setLoading(false);
     }
@@ -283,15 +290,24 @@ const StatsPage = () => {
           )}
         </section>
 
-        <div className="mt-10 flex items-center justify-center">
+        <div className="mt-10 flex items-center justify-center gap-4">
           <button
             type="button"
             data-testid="refresh-stats"
             className="btn-verify"
             onClick={() => loadStats(token)}
+            disabled={loading}
           >
-            Actualizar
+            {loading ? "Actualizando…" : "Actualizar"}
           </button>
+          {error && (
+            <p
+              data-testid="stats-refresh-error"
+              className="font-body-clean text-[11px] tracking-[0.25em] uppercase text-rose-300/90"
+            >
+              {error}
+            </p>
+          )}
         </div>
       </div>
     </div>

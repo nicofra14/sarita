@@ -6,7 +6,7 @@ import requests
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://verify-access-math.preview.emergentagent.com').rstrip('/')
 API = f"{BASE_URL}/api"
-ADMIN_TOKEN = "secret-stats-2026"
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "SaritaMoraOnlyfans2006#")
 
 VALID_EVENT_TYPES = [
     "page_view",

@@ -1,0 +1,43 @@
+{
+  "summary": "Iteration 7 focused on (a) URL-fragment token parsing for /stats and (b) the Refresh button now actually updating live data with the new ADMIN_TOKEN='SaritaMoraOnlyfans2006#'. Backend: 19/19 pytest passing against the new token (used env var so the file is robust to future rotations). Frontend: Refresh button WORKS end-to-end — POST /api/events → click [data-testid=refresh-stats] → new GET /api/stats fires → metric-onlyfans increments by +1 (20→21). Wrong-token flow shows 'Token incorrecto.' via [data-testid=stats-error] and no dashboard. Regression /stats without token shows [data-testid=stats-login]. HOWEVER: the URL-fragment fix as implemented does NOT fully solve the address-bar case for the specific ADMIN_TOKEN containing a trailing '#'. In Chromium, navigating to '.../stats?token=SaritaMoraOnlyfans2006#' results in window.location.hash === '' (empty), so the concatenation `t + window.location.hash` yields 'SaritaMoraOnlyfans2006' (without the '#') → 401 → login form. The URL-encoded variant '?token=SaritaMoraOnlyfans2006%23' DOES work correctly because the '%23' stays inside location.search and URLSearchParams returns the full token including '#'.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Auto-load via URL fragment token when ADMIN_TOKEN ends with '#'",
+        "issue": "For a URL of the form '/stats?token=SaritaMoraOnlyfans2006#' the browser normalises location.hash to '' (empty string). The current fix `if (t !== null && window.location.hash) t = t + window.location.hash` therefore does NOT reconstruct the trailing '#' — reconstructed token is 'SaritaMoraOnlyfans2006' and the request returns 401. Reproducible in Chromium by executing `window.location.href = '.../stats?token=SaritaMoraOnlyfans2006#'` (matches real user paste). URL-encoded variant '?token=...%23' works as expected.",
+        "affected_selectors": ["[data-testid='stats-dashboard']", "[data-testid='stats-login']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_events_and_stats.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix the URL-fragment token parsing for the case where ADMIN_TOKEN ends with '#'. Two robust options: (A) parse window.location.href tail directly, e.g. `if (t !== null && window.location.href.endsWith('#')) t = t + '#';` — this catches the lone trailing '#' case AND also concatenate location.hash when non-empty, OR (B) update the URL shared with the user in /app/memory/test_credentials.md and any UI copy to use the URL-encoded form '?token=SaritaMoraOnlyfans2006%23' which the browser preserves inside location.search unchanged. Option (A) also handles the fragment-with-body case. The cleanest is: `const href = window.location.href; let t = params.get('token'); if (t !== null) { const idx = href.indexOf('?'); if (idx !== -1) { const afterQ = href.slice(idx + 1); const hashIdx = afterQ.indexOf('#'); if (hashIdx !== -1) t = decodeURIComponent(afterQ.slice(afterQ.indexOf('token=') + 6).split('&')[0]); } }` — but honestly the simplest bulletproof fix is to change ADMIN_TOKEN to a value without '#' (e.g. drop the '#' from the .env value) and re-share the link. This removes the whole fragment ambiguity."
+  ],
+  "critical_code_review_comments": [
+    "StatsPage.js loadStats catch block correctly uses `setData((prev) => (prev ? prev : null))` — preserves the dashboard on transient errors from the Refresh button. Good.",
+    "refresh-stats button correctly has `disabled={loading}` and switches label to 'Actualizando…' during the request. Verified the button fires a fresh GET /api/stats (network requests counted).",
+    "stats-refresh-error is rendered next to the refresh button when `error` state is set, with a clear rose-tinted style. Good UX.",
+    "test_events_and_stats.py hardcoded token was updated to read from env ADMIN_TOKEN with the current value 'SaritaMoraOnlyfans2006#' as fallback — makes future token rotations painless.",
+    "BUG (functional): the URL-fragment concat fix in useEffect uses `window.location.hash`, but in Chromium a URL ending with a lone '#' yields `location.hash === ''`. Only fragments with content after '#' (like `#foo`) produce a non-empty hash. See action_items for the recommended fix.",
+    "Nit: setError('') is called at the start of every loadStats — the inline stats-refresh-error will only be visible while there's a still-active error. If the user clicks Refresh again after a success, the previous transient error text is cleared. Correct behaviour."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_events_and_stats.py (ADMIN_TOKEN now sourced from env with 'SaritaMoraOnlyfans2006#' default)"
+  ],
+  "success_rate": {
+    "backend": "100% (19/19 pytest)",
+    "frontend": "83% — Refresh button live-update WORKS, wrong-token flow WORKS, no-token regression WORKS, manual-form login WORKS, URL-encoded (%23) auto-load WORKS. Only failing case: literal '#' in address bar does NOT auto-load (see integration_issues)."
+  },
+  "test_credentials": "ADMIN_TOKEN='SaritaMoraOnlyfans2006#' (from /app/backend/.env, matches /app/memory/test_credentials.md)",
+  "seed_data_creation": "Test flow POSTed 1 cta_onlyfans_click plus the 9 events from delta pytest tests (page_view, math_passed, telegram, whatsapp, etc.). All prefixed TEST_ where applicable. Harmless.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Playwright's page.goto() strips trailing '#' from the URL before sending. To reproduce the real user's URL-paste behaviour, either (a) URL-encode the '#' as '%23' in page.goto (this KEEPS the '#' inside location.search — this is the auto-load path that currently works) OR (b) navigate first to /stats then evaluate `window.location.href = '...#'` in the page context (this preserves the '#' in location.href but Chromium sets location.hash to ''). To verify the fix once E1 patches useEffect, do BOTH: (1) `page.goto('.../stats?token=SaritaMoraOnlyfans2006%23')` should dashboard-load, (2) `page.evaluate(\"window.location.href = '.../stats?token=SaritaMoraOnlyfans2006#'\")` should ALSO dashboard-load. Refresh button testing pattern that worked: query [data-testid='refresh-stats'], click force=True, wait_for_function that the label reverts to 'Actualizar', then read the metric-onlyfans / other cards for the delta.",
+  "rca of the issue": "The trailing '#' in ADMIN_TOKEN='SaritaMoraOnlyfans2006#' makes the token dependent on URL fragment handling. When a real user pastes '.../stats?token=SaritaMoraOnlyfans2006#' into the browser: (1) the browser parses the '#' as the fragment delimiter, splitting the URL into search='?token=SaritaMoraOnlyfans2006' and an EMPTY fragment. (2) URLSearchParams(location.search).get('token') returns 'SaritaMoraOnlyfans2006' (without '#'). (3) window.location.hash returns '' (empty), NOT '#', because the fragment portion is empty. (4) The current fix `if (t !== null && window.location.hash) t = t + window.location.hash` therefore skips the concatenation — reconstructed token is missing the '#' → 401 → login form. Mitigation: either (a) change ADMIN_TOKEN to a value without '#' (simplest, and my recommendation — the '#' provides zero security value and creates persistent UX pain), or (b) inspect window.location.href for a trailing '#' character and re-append it manually. The Refresh button itself works correctly once the user is on the dashboard by whatever means (form submit, or URL-encoded %23)."
+}
