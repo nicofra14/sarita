@@ -6,7 +6,7 @@ const ONLYFANS_URL = "#onlyfans";
 const MONETIZATION_URL = "#tips";
 
 const HERO_MODEL =
-  "https://images.unsplash.com/photo-1515138692129-197a2c608cfd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwyfHxzZW5zdWFsJTIwd29tYW4lMjBzaWxob3VldHRlJTIwZGFya3xlbnwwfHx8fDE3ODM1OTk3MTV8MA&ixlib=rb-4.1.0&q=85";
+  "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/qbznaz3w_WhatsApp%20Image%202026-07-09%20at%2014.30.58.jpeg";
 
 const HeroLanding = () => {
   const handleOpen = (url) => {

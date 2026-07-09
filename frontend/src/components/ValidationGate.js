@@ -21,7 +21,7 @@ const generateQuestion = () => {
 };
 
 const AGE_GATE_BG =
-  "https://images.unsplash.com/photo-1648330578222-13ca65367087?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxhZXN0aGV0aWMlMjBmZW1pbmluZSUyMHBvcnRyYWl0JTIwc2hhZG93fGVufDB8fHx8MTc4MzU5OTcxNXww&ixlib=rb-4.1.0&q=85";
+  "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/v13td58x_WhatsApp%20Image%202026-07-09%20at%2014.31.43.jpeg";
 
 // ---------- Confirm slider ----------
 const ConfirmSlider = ({ onConfirmed }) => {
