@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { ArrowUpRight, Heart, Instagram } from "lucide-react";
 import { trackEvent } from "../lib/analytics";
 
-// Placeholders — reemplaza estos enlaces con las URLs reales
-const ONLYFANS_URL = "#onlyfans";
+// Enlaces reales
+const ONLYFANS_URL = "https://onlyfans.com/saramoranf";
 const MONETIZATION_URL = "#tips";
 const TELEGRAM_URL = "#telegram";
-const WHATSAPP_URL = "#whatsapp";
+const WHATSAPP_URL = "https://wa.me/573219443071";
 
 const HERO_MODEL =
   "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/qbznaz3w_WhatsApp%20Image%202026-07-09%20at%2014.30.58.jpeg";
