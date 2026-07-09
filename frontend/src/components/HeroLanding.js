@@ -11,27 +11,23 @@ const WHATSAPP_URL = "#whatsapp";
 const HERO_MODEL =
   "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/qbznaz3w_WhatsApp%20Image%202026-07-09%20at%2014.30.58.jpeg";
 
-// Free-access carousel images (Unsplash — dark feminine luxury)
+// Free-access carousel — fotos reales de la modelo (visibles a todos)
 const CAROUSEL_PHOTOS = [
   {
-    url: "https://images.unsplash.com/photo-1515138692129-197a2c608cfd?w=1200&q=85",
-    caption: "Sombra",
+    url: "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/l8gp34ua_WhatsApp%20Image%202026-07-09%20at%2014.59.44.jpeg",
+    caption: "Confesión",
   },
   {
-    url: "https://images.unsplash.com/photo-1603562767384-c8fe55858c2f?w=1200&q=85",
-    caption: "Vino",
+    url: "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/2rxhbb49_WhatsApp%20Image%202026-07-09%20at%2014.59.14.jpeg",
+    caption: "Fuego",
   },
   {
-    url: "https://images.unsplash.com/photo-1556337137-c7de215dfa78?w=1200&q=85",
-    caption: "Encaje",
-  },
-  {
-    url: "https://images.unsplash.com/photo-1637750586228-179a1a7aef84?w=1200&q=85",
+    url: "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/qbznaz3w_WhatsApp%20Image%202026-07-09%20at%2014.30.58.jpeg",
     caption: "Seda",
   },
   {
-    url: "https://images.unsplash.com/photo-1506863530036-1efeddceb993?w=1200&q=85",
-    caption: "Editorial",
+    url: "https://customer-assets.emergentagent.com/job_verify-access-math/artifacts/v13td58x_WhatsApp%20Image%202026-07-09%20at%2014.31.43.jpeg",
+    caption: "Mirada",
   },
 ];
 
