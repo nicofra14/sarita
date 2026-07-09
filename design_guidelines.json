@@ -1,96 +1,86 @@
 {
-  "theme": "dark",
-  "project_context": {
-    "description": "High-end, elegant, mysterious landing page for a sensual/feminine OnlyFans creator.",
-    "primary_language": "es"
+  "theme_context": "Dark Feminine Luxury. A moody, elegant, sensual aesthetic blending deep dark tones with refined, glowing accents. Perfect for a sophisticated, exclusive +18 landing page.",
+  "colors": {
+    "background_primary": "#0A0A0A",
+    "background_secondary": "#121212",
+    "accent_champagne": "#EED6D3",
+    "accent_wine": "#4A0E17",
+    "surface_glass": "rgba(238, 214, 211, 0.03)",
+    "border_glass": "rgba(238, 214, 211, 0.15)"
   },
   "typography": {
     "headings": {
-      "font_family": "Cormorant Garamond, Playfair Display",
-      "strategy": "Archetype 5: Luxury. Deep, elegant serifs. Extremely light font-weights (font-light or font-thin) and wide tracking (tracking-widest) for a cinematic, feminine, and mysterious vibe.",
-      "sizes": "H1: text-5xl sm:text-7xl tracking-widest leading-none, H2: text-2xl tracking-[0.2em] uppercase text-white/70"
+      "family": "Cormorant Garamond",
+      "weights": ["300", "400", "500", "600"],
+      "classes": "font-serif tracking-wide"
     },
     "body": {
-      "font_family": "Outfit, Manrope",
-      "strategy": "Clean, highly legible geometric sans-serif for inputs, small text, and button labels to contrast the elegant serifs."
+      "family": "Outfit",
+      "weights": ["300", "400", "500"],
+      "classes": "font-sans font-light tracking-wider"
     }
-  },
-  "colors": {
-    "background": "Deep Obsidian (#0A0A0A) mixed with Dark Wine (#240b13) or Midnight Violet. Never pure black without texture.",
-    "surface": "Glassmorphism for the age gate card and main action areas: bg-black/40 backdrop-blur-2xl border border-white/10.",
-    "primary_accent": "Champagne Pink / Soft Rose (#EED6D3) for primary buttons and text emphasis.",
-    "text": {
-      "primary": "#FFFFFF",
-      "secondary": "#A19B9A"
-    }
-  },
-  "visual_enhancers": {
-    "textures": "Heavy use of noise overlay (mix-blend-overlay with an SVG grain pattern) to simulate velvet/silk textures and remove digital flatness.",
-    "gradients": "Subtle, very soft radial gradients (from-rose-900/20 to-transparent) in the background to create 'spotlights'. No harsh neon gradients.",
-    "borders": "1px solid border-white/10 to separate glass surfaces without making them look like rigid boxes."
   },
   "layouts": {
-    "strategy": "Mobile-first, full-screen takeover.",
-    "spacing": "Generous spacing. p-8 or p-12 inside cards. gap-8 for form elements to let them breathe.",
-    "age_gate_screen": "Full screen (min-h-screen w-full). Centered glassmorphism card. Blurred aesthetic background image under a black/60 overlay.",
-    "main_screen": "Single screen layout. Large evocative hero image dominating the view with a bottom-to-top dark gradient overlay (bg-gradient-to-t from-black via-black/80 to-transparent) so text and buttons at the bottom are 100% legible.",
-    "alignment": "Center-aligned for luxury branding and poetic feel."
+    "spacing_strategy": "Generous. Use p-8 to p-12 for internal card paddings. Elements should breathe to convey luxury.",
+    "glassmorphism": "backdrop-blur-xl bg-[#0A0A0A]/60 border border-[#EED6D3]/15 shadow-[0_8px_32px_rgba(74,14,23,0.2)]",
+    "border_radius": "rounded-2xl or rounded-3xl for containers, rounded-full for interactive pill buttons."
   },
-  "components": [
+  "design_specs": {
+    "social_buttons": {
+      "context": "Telegram and WhatsApp CTAs must strictly adhere to the Champagne Pink and Dark Obsidian palette. NO native neon green or blue.",
+      "icons": "Use react-icons/fa (FaTelegramPlane, FaWhatsapp). DO NOT use original brand colors.",
+      "layout": "Place as a row of pill-shaped buttons or elegant circular buttons above the disclaimer or monetization link.",
+      "tailwind_classes": {
+        "button": "group relative flex items-center justify-center gap-3 px-8 py-4 rounded-full border border-[#EED6D3]/25 bg-black/40 backdrop-blur-md text-[#EED6D3] text-sm tracking-[0.2em] font-sans uppercase overflow-hidden transition-all duration-500 hover:border-[#EED6D3]/70 hover:bg-[#EED6D3]/10 hover:shadow-[0_0_20px_rgba(238,214,211,0.15)]",
+        "icon": "w-5 h-5 transition-transform duration-500 group-hover:scale-110",
+        "text": "z-10 relative"
+      }
+    },
+    "free_access_carousel": {
+      "context": "Replaces the previous 4 blurred locked thumbnails. This is a public, free-access carousel showcasing professional, sensual, feminine images.",
+      "library": "Embla Carousel or Framer Motion",
+      "feel": "Sensual, slow, cinematic. Avoid fast, snappy transitions.",
+      "autoplay": "Interval of 4000ms (4 seconds).",
+      "transition_style": "Slow fade or very smooth ease-in-out slide (duration: 1000ms). Add a subtle 'Ken Burns' effect (slowly scaling image to 105% over the 4 seconds) while active.",
+      "indicators": "Minimalist. Use horizontal thin lines or tiny dots at the bottom. Active state: bg-[#EED6D3] opacity-100 w-8. Inactive: bg-[#EED6D3] opacity-30 w-2. Transition-all duration-500.",
+      "tailwind_classes_container": "relative w-full max-w-3xl mx-auto aspect-[4/5] sm:aspect-[16/9] rounded-2xl overflow-hidden shadow-2xl border border-[#EED6D3]/10"
+    }
+  },
+  "image_urls": [
     {
-      "name": "ValidationGate",
-      "path": "frontend/src/components/ValidationGate.js",
-      "instructions": "Full screen overlay. State for random math operation (e.g., 7 + 4 = ?). The question text should say 'Para confirmar que eres mayor de edad, resuelve: [X] + [Y]'. Input field must be elegant: bottom-border only, bg-transparent, text-center text-4xl font-serif focus:ring-0 focus:border-rose-400. On wrong answer, trigger a shake animation and generate new numbers. On success, fade out. Provide data-testid='math-input' and data-testid='math-submit'."
+      "url": "https://images.unsplash.com/photo-1515138692129-197a2c608cfd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzR8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHNpbGhvdWV0dGUlMjBkYXJrJTIwcmVkfGVufDB8fHx8MTc4MzYwMjk4OXww&ixlib=rb-4.1.0&q=85",
+      "category": "carousel",
+      "description": "Moody, sensual half-lit woman's face on dark background. Sets an elegant, mysterious tone."
     },
     {
-      "name": "HeroLanding",
-      "path": "frontend/src/components/HeroLanding.js",
-      "instructions": "Main landing content. Huge elegant typography for the enigmatic alias (e.g., 'E L I X I R' or 'S E C R E T S'). Tagline: 'Contenido Exclusivo +18'. Two CTAs stacked on mobile, side-by-side on desktop. Primary CTA: 'Desbloquear Contenido' (solid Champagne Pink background, dark text). Secondary CTA: 'Apoyar / Propinas' (glassmorphism/outline, white text). Provide data-testid='primary-cta' and data-testid='secondary-cta'."
+      "url": "https://images.unsplash.com/photo-1603562767384-c8fe55858c2f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzR8MHwxfHNlYXJjaHwyfHx3b21hbiUyMHNpbGhvdWV0dGUlMjBkYXJrJTIwcmVkfGVufDB8fHx8MTc4MzYwMjk4OXww&ixlib=rb-4.1.0&q=85",
+      "category": "carousel",
+      "description": "Cinematic silhouette of a woman bathed in deep red/wine light. Perfect match for the dark wine palette."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1556337137-c7de215dfa78?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHwyfHxibGFjayUyMGxhY2UlMjB0ZXh0dXJlfGVufDB8fHx8MTc4MzYwMjk5MHww&ixlib=rb-4.1.0&q=85",
+      "category": "carousel",
+      "description": "Artistic, suggestive but non-explicit photo of a woman behind a lace veil/texture. Highly feminine and luxurious."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1637750586228-179a1a7aef84?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzB8MHwxfHNlYXJjaHwyfHxzaWxrJTIwdGV4dHVyZSUyMGRhcmt8ZW58MHx8fHwxNzgzNjAyOTgzfDA&ixlib=rb-4.1.0&q=85",
+      "category": "carousel",
+      "description": "Dark, shiny silk texture. Adds material luxury and breaks up the portraits while maintaining the sensual mood."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1506863530036-1efeddceb993?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwxfHxtb29keSUyMHBvcnRyYWl0JTIwd29tYW4lMjBkYXJrfGVufDB8fHx8MTc4MzYwMjk4M3ww&ixlib=rb-4.1.0&q=85",
+      "category": "carousel",
+      "description": "Grayscale, moody portrait of a woman. Adds a sophisticated, high-fashion editorial feel to the carousel."
     }
   ],
-  "motion": {
-    "transitions": "Slow, sensual fades (duration-700 or duration-1000, ease-in-out).",
-    "interactions": "Hover states on buttons should increase backdrop-blur and slightly scale up (scale-105). Inputs should have a smooth border-color transition."
-  },
-  "accessibility": {
-    "contrast": "Ensure text over images has dark overlays (minimum bg-black/50). Input fields must have clear focus indicators.",
-    "aria": "Use data-testid for all interactive elements. Add aria-labels to icons if any are used."
-  },
-  "media": {
-    "image_urls": {
-      "age_gate_background": {
-        "url": "https://images.unsplash.com/photo-1648330578222-13ca65367087?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxhZXN0aGV0aWMlMjBmZW1pbmluZSUyMHBvcnRyYWl0JTIwc2hhZG93fGVufDB8fHx8MTc4MzU5OTcxNXww&ixlib=rb-4.1.0&q=85",
-        "category": "background",
-        "description": "Aesthetic feminine shadow in front of window. Use with heavy blur (backdrop-blur-3xl) and dark overlay (bg-black/70) for the validation screen."
-      },
-      "hero_model": {
-        "url": "https://images.unsplash.com/photo-1515138692129-197a2c608cfd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwyfHxzZW5zdWFsJTIwd29tYW4lMjBzaWxob3VldHRlJTIwZGFya3xlbnwwfHx8fDE3ODM1OTk3MTV8MA&ixlib=rb-4.1.0&q=85",
-        "category": "hero",
-        "description": "Sensual woman's face on dark background. Set as a full-screen fixed background object with absolute positioning and cover sizing, masked by a gradient to pure black at the bottom where the CTAs live."
-      }
-    }
-  },
-  "instructions_to_main_agent": [
-    "Build a React single page application using Tailwind CSS. Use .js extensions.",
-    "Implement the math CAPTCHA logic in App.js or a parent component: generate two random numbers (1-10) and an operator (+, -, *). Require the user to solve it before setting an 'isVerified' state to true.",
-    "If the answer is incorrect, show a red subtle warning (e.g., 'Respuesta incorrecta, intenta de nuevo'), clear the input, and generate a NEW math question.",
-    "Once 'isVerified' is true, unmount the ValidationGate and mount the HeroLanding with a smooth CSS fade-in transition.",
-    "All interactive elements MUST include a data-testid attribute.",
-    "The primary CTA opens a placeholder +18 link ('#onlyfans'). The secondary CTA opens a placeholder monetization link ('#tips').",
-    "Ensure UI is strictly mobile-first. The landing page should look like a sleek native app on mobile screens, utilizing h-dvh (dynamic viewport height) to prevent clipping.",
-    "Do NOT use a generic app centered container with text-align center globally. Maintain full width flex/grid structures."
-  ],
-  "GENERAL UI UX DESIGN GUIDELINES": [
-    "Do not make generic centered layouts with simplistic gradients.",
-    "Create depth through layered design elements. Use glass-morphism effects with backdrop filters (12-24px blur) and 1px semi-transparent borders.",
-    "NEVER apply universal transition (transition: all). Target specific properties like opacity, transform, and colors.",
-    "Use modern pill-shaped (rounded-full) or sharp minimalist buttons, not default rounded-md bootstrap-looking buttons.",
-    "Every interaction needs micro-animations (e.g., active:scale-95 on buttons).",
-    "NEVER use emoji characters for icons. Use standard SVG icons.",
-    "Ensure heavy contrast for text overlaid on images using bg-black/60 minimum or bg-gradient-to-t from-black to-transparent.",
-    "Do not use transparent dropdowns or unreadable input backgrounds. Forms must be clear but elegant.",
-    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
-    "Ensure hover states text colors are explicitly defined, not just inherited."
-  ],
-  "UNIVERSAL GUIDELINES FOR MAIN AGENT": "Follow 'GENERAL UI UX DESIGN GUIDELINES' strictly. Implement components in pure Tailwind + React. Ensure smooth mounting/unmounting transitions between the Validation Gate and Main Content."
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations.",
+    "Ensure contrast rules are met, especially over images. Use bg-black/40 to bg-black/60 for glass overlays, never pure transparent.",
+    "All interactive and key informational elements MUST include a data-testid attribute in kebab-case to facilitate robust automated testing.",
+    "For components, heavily customize Shadcn or build raw HTML/Tailwind for marketing-heavy custom components (like the carousel) to match the luxury aesthetic.",
+    "Avoid the generic 'AI slop' look. Use asymmetric grids if applicable, generous padding, and deep layered shadows.",
+    "Use react-icons for social platforms, explicitly overriding their native brand colors to match the champagne pink (#EED6D3) aesthetic."
+  ]
 }
