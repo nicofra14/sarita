@@ -32,6 +32,7 @@ Quiero que crees una landing page para una modelo onlyfans, muy sencilla donde t
 - [x] Placeholders `#onlyfans` y `#tips` en `HeroLanding.js` (líneas 4-5) — reemplazar cuando el usuario envíe las URLs reales
 - [x] Diseño mobile-first (verificado 390×844)
 - [x] Testing E2E: 100% pass, 0 console errors
+- [x] **Analytics interno** (2025-12): POST /api/events, GET /api/stats (token protegido), dashboard `/stats?token=...` con métricas de vistas, validaciones, clics OnlyFans/Propinas y tasas de conversión. Testing: 13/13 backend + 11/11 frontend pass.
 
 ## Backlog (P0/P1/P2)
 - **P0**: Reemplazar `ONLYFANS_URL` y `MONETIZATION_URL` con las URLs reales cuando el usuario las envíe (`HeroLanding.js` líneas 4-5)
