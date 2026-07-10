@@ -247,7 +247,8 @@ const HeroLanding = () => {
                 data-testid="primary-cta"
                 href={ONLYFANS_URL}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener external"
+                referrerPolicy="strict-origin-when-cross-origin"
                 onClick={() => trackEvent("cta_onlyfans_click")}
                 className="btn-primary-luxe w-full"
               >
@@ -271,7 +272,8 @@ const HeroLanding = () => {
                 data-testid="secondary-cta"
                 href={MONETIZATION_URL}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener external"
+                referrerPolicy="strict-origin-when-cross-origin"
                 onClick={() => trackEvent("cta_tips_click")}
                 className="btn-secondary-luxe w-full"
               >
@@ -299,7 +301,8 @@ const HeroLanding = () => {
                 data-testid="social-telegram"
                 href={TELEGRAM_URL}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener external"
+                referrerPolicy="strict-origin-when-cross-origin"
                 onClick={() => trackEvent("cta_telegram_click")}
                 className="btn-social-luxe"
                 aria-label="Telegram"
@@ -324,7 +327,8 @@ const HeroLanding = () => {
                 data-testid="social-whatsapp"
                 href={WHATSAPP_URL}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener external"
+                referrerPolicy="strict-origin-when-cross-origin"
                 onClick={() => trackEvent("cta_whatsapp_click")}
                 className="btn-social-luxe"
                 aria-label="WhatsApp"
